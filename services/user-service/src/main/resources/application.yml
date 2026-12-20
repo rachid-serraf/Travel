@@ -1,6 +1,11 @@
 server:
   port: ${SERVER_PORT:8082}
 spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+      - optional:file:../../.env[.properties]
   application:
     name: user-service
   datasource:

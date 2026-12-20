@@ -15,17 +15,14 @@ docker compose ps
 
 PostgreSQL is published only on `127.0.0.1:5432` and Neo4j on `127.0.0.1:7474`/`127.0.0.1:7687` by default. The compose configuration creates `authdb`, `userdb`, `traveldb`, and `paymentdb` and stores data in Docker volumes.
 
-For a service run directly on the host, export the `.env` variables before Gradle:
+For a service run directly on the host, Gradle loads variables from `.env` automatically:
 
 ```sh
-set -a
-. ./.env
-set +a
 cd services
 gradle :user-service:bootRun
 ```
 
-Each Spring `application.yml` reads its database, Neo4j, and provider values using `${VARIABLE:default}` placeholders, so no shell script is required.
+Each Spring `application.yml` imports `.env` directly and reads its database, Neo4j, and provider values using `${VARIABLE:default}` placeholders, so no shell export is required. Environment variables set in the shell still override `.env`.
 
 Stop the infrastructure with `docker compose down`. Add `-v` only when local database data should also be deleted.
 

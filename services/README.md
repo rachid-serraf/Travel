@@ -14,14 +14,11 @@ Repositories are empty marker interfaces; no CRUD operations are implemented. Co
 
 ## Environment and build tasks
 
-Copy the repository `.env.example` to `.env` before starting infrastructure or services. Spring `application.yml` files already read credentials and URLs through `${VARIABLE:default}` placeholders.
+Copy the repository `.env.example` to `.env` before starting infrastructure or services. Spring `application.yml` files import `.env` directly and read credentials and URLs through `${VARIABLE:default}` placeholders.
 
-For services run directly on the host, export the variables once:
+For services run directly on the host, no shell export is needed:
 
 ```sh
-set -a
-. ../.env
-set +a
 gradle test
 gradle :user-service:bootRun
 gradle :api-gateway:jibDockerBuild
