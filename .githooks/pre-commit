@@ -1,0 +1,32 @@
+#!/bin/sh
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  RED='\033[31m'
+  GREEN='\033[32m'
+  CYAN='\033[36m'
+  RESET='\033[0m'
+else
+  RED=''
+  GREEN=''
+  CYAN=''
+  RESET=''
+fi
+
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+VALID_BRANCH_REGEX='^(feature|fix|hotfix|chore|refactor|docs|test|ci|build)/[a-z0-9]+(-[a-z0-9]+)*$'
+
+case "$BRANCH" in
+  main|develop|HEAD)
+    exit 0
+    ;;
+esac
+
+if ! printf '%s\n' "$BRANCH" | grep -Eq "$VALID_BRANCH_REGEX"; then
+  printf '%bERROR:%b Invalid branch name %s\n' "$RED" "$RESET" "$BRANCH"
+  printf '%bFormat:%b <type>/<kebab-case-description>\n' "$CYAN" "$RESET"
+  printf '%bTypes:%b feature|fix|hotfix|chore|refactor|docs|test|ci|build\n' "$CYAN" "$RESET"
+  printf '%bExample:%b %bfeature/travel-service-crud%b\n' "$CYAN" "$RESET" "$GREEN" "$RESET"
+  exit 1
+fi
+
+printf '%b✓%b Branch name %s is valid.\n' "$GREEN" "$RESET" "$BRANCH"

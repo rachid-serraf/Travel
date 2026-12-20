@@ -1,0 +1,27 @@
+#!/bin/sh
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  RED='\033[31m'
+  GREEN='\033[32m'
+  CYAN='\033[36m'
+  RESET='\033[0m'
+else
+  RED=''
+  GREEN=''
+  CYAN=''
+  RESET=''
+fi
+
+COMMIT_MSG_FILE=$1
+COMMIT_MSG=$(head -n 1 "$COMMIT_MSG_FILE")
+VALID_COMMIT_REGEX='^(feat|fix|chore|refactor|docs|style|test|perf|ci|build|revert)(\([a-z0-9][a-z0-9-]*\))?(!)?: .{3,}$'
+
+if ! printf '%s\n' "$COMMIT_MSG" | grep -Eq "$VALID_COMMIT_REGEX"; then
+  printf '%bERROR:%b Invalid commit message format: %s\n' "$RED" "$RESET" "$COMMIT_MSG"
+  printf '%bFormat:%b <type>(optional-scope): <short description>\n' "$CYAN" "$RESET"
+  printf '%bTypes:%b feat|fix|chore|refactor|docs|style|test|perf|ci|build|revert\n' "$CYAN" "$RESET"
+  printf '%bExample:%b %bfeat(travel-service): add create endpoint%b\n' "$CYAN" "$RESET" "$GREEN" "$RESET"
+  exit 1
+fi
+
+printf '%b✓%b Commit message is valid.\n' "$GREEN" "$RESET"

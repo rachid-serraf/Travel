@@ -1,0 +1,19 @@
+tasks.register('installGitHooks', Exec) {
+    workingDir rootDir.parentFile
+    commandLine 'git', 'config', 'core.hooksPath', '.githooks'
+}
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'checkstyle'
+
+    checkstyle {
+        toolVersion = '10.21.1'
+        configFile = file("${rootDir}/config/checkstyle/checkstyle.xml")
+        ignoreFailures = false
+    }
+
+    tasks.named('compileJava') {
+        dependsOn rootProject.tasks.named('installGitHooks')
+    }
+}
