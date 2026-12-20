@@ -1,0 +1,25 @@
+server:
+  port: ${SERVER_PORT:8084}
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: ${PAYMENT_DATABASE_URL:jdbc:postgresql://localhost:5432/paymentdb}
+    username: ${PAYMENT_DATABASE_USERNAME:travel}
+    password: ${PAYMENT_DATABASE_PASSWORD:change-me}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+payments:
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}
+  paypal:
+    base-url: ${PAYPAL_BASE_URL:https://api-m.sandbox.paypal.com}
+    client-id: ${PAYPAL_CLIENT_ID:}
+    client-secret: ${PAYPAL_CLIENT_SECRET:}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

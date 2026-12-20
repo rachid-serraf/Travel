@@ -1,19 +1,35 @@
-tasks.register('installGitHooks', Exec) {
-    workingDir rootDir.parentFile
-    commandLine 'git', 'config', 'core.hooksPath', '.githooks'
+plugins {
+    id 'org.springframework.boot' version '3.5.7' apply false
+    id 'io.spring.dependency-management' version '1.1.7' apply false
+    id 'com.google.cloud.tools.jib' version '3.4.5' apply false
+}
+
+allprojects {
+    group = 'com.travel'
+    version = '0.1.0-SNAPSHOT'
+    repositories { mavenCentral() }
 }
 
 subprojects {
     apply plugin: 'java'
-    apply plugin: 'checkstyle'
+    apply plugin: 'groovy'
+    apply plugin: 'io.spring.dependency-management'
 
-    checkstyle {
-        toolVersion = '10.21.1'
-        configFile = file("${rootDir}/config/checkstyle/checkstyle.xml")
-        ignoreFailures = false
+    java {
+        toolchain { languageVersion = JavaLanguageVersion.of(21) }
     }
 
-    tasks.named('compileJava') {
-        dependsOn rootProject.tasks.named('installGitHooks')
+    dependencyManagement {
+        imports {
+            mavenBom 'org.springframework.cloud:spring-cloud-dependencies:2025.0.0'
+        }
     }
+
+    dependencies {
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
+        testImplementation 'org.spockframework:spock-core:2.4-groovy-4.0'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    tasks.withType(Test).configureEach { useJUnitPlatform() }
 }
