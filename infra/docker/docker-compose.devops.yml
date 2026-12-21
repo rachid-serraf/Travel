@@ -83,6 +83,7 @@ networks:
 
 volumes:
   vault_data:
+  vault_logs:
   jenkins-data:
   sonarqube_data:
   sonarqube_extensions:
