@@ -19,6 +19,7 @@ vault-password*
 # Java / Gradle build output and caches
 .gradle/
 **/build/
+gradle
 **/target/
 *.class
 *.jar
