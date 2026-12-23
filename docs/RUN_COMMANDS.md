@@ -1,0 +1,146 @@
+# Run Commands
+
+Commands for running every service and each service separately. Run from the repository root unless noted.
+
+## Local infrastructure (PostgreSQL + Neo4j)
+
+```sh
+cp .env.example .env                  # once, then edit credentials
+docker compose up -d postgres neo4j   # both
+docker compose up -d postgres         # PostgreSQL only
+docker compose up -d neo4j            # Neo4j only
+docker compose ps
+docker compose logs -f postgres
+docker compose logs -f neo4j
+docker compose down                   # stop
+docker compose down -v                # stop + delete data volumes
+```
+
+PostgreSQL: `127.0.0.1:5432`. Neo4j: `127.0.0.1:7474` (HTTP), `127.0.0.1:7687` (Bolt).
+
+## Spring Boot services (separately)
+
+`gradle` is not installed; use `services/gradlew`. Run each in its own terminal from `services/`:
+
+```sh
+cd services
+./gradlew :api-gateway:bootRun       # port 8080
+./gradlew :auth-service:bootRun      # port 8081
+./gradlew :user-service:bootRun      # port 8082
+./gradlew :travel-service:bootRun    # port 8083
+./gradlew :payment-service:bootRun   # port 8084
+```
+
+Run a single service on another port:
+
+```sh
+SERVER_PORT=8090 ./gradlew :user-service:bootRun
+```
+
+Each `application.yml` imports `.env` automatically, so no shell exports are needed.
+
+## All Spring Boot services at once
+
+Option A - background jobs:
+
+```sh
+cd services
+./gradlew :api-gateway:bootRun     > /tmp/api-gateway.log 2>&1 &
+./gradlew :auth-service:bootRun    > /tmp/auth-service.log 2>&1 &
+./gradlew :user-service:bootRun    > /tmp/user-service.log 2>&1 &
+./gradlew :travel-service:bootRun  > /tmp/travel-service.log 2>&1 &
+./gradlew :payment-service:bootRun > /tmp/payment-service.log 2>&1 &
+wait
+```
+
+Stop them with `kill $(jobs -p)`.
+
+Option B - one Gradle call:
+
+```sh
+cd services
+./gradlew :api-gateway:bootRun :auth-service:bootRun :user-service:bootRun :travel-service:bootRun :payment-service:bootRun --parallel
+```
+
+## Gradle dev helper (`services/dev.gradle`)
+
+Run from `services/`. Start local infrastructure first (`docker compose up -d postgres neo4j`).
+
+```sh
+cd services
+./gradlew dev                              # start all services
+./gradlew dev up                           # same as above
+./gradlew dev start api-gateway            # start one service
+./gradlew dev status                       # show PID + alive status
+./gradlew dev down                         # stop all services
+./gradlew dev down api-gateway             # stop one service
+./gradlew dev stop auth-service            # same as down
+./gradlew dev restart                      # restart all services
+./gradlew dev restart auth-service         # restart one service
+./gradlew dev restart auth-service user-service
+./gradlew dev compile                      # compile all services
+./gradlew dev compile api-gateway          # compile one service
+```
+
+- Subcommands: `up`, `start`, `down`, `stop`, `restart`, `status`, `compile`.
+- Service names: `api-gateway`, `auth-service`, `user-service`, `travel-service`, `payment-service`.
+- Logs are written to `services/.dev/<service>.log`.
+- PIDs are tracked in `services/.dev/pids`; do not edit or commit `.dev/`.
+
+## Build, test, and images
+
+```sh
+cd services
+./gradlew test
+./gradlew clean build
+./gradlew :user-service:build
+./gradlew :user-service:jibDockerBuild
+./gradlew :api-gateway:jibDockerBuild
+./gradlew :auth-service:jibDockerBuild
+./gradlew :travel-service:jibDockerBuild
+./gradlew :payment-service:jibDockerBuild
+```
+
+## DevOps stack (Vault, Jenkins, SonarQube, Sonar PostgreSQL)
+
+```sh
+cd infra/docker
+cp .env.example .env
+# set DOCKER_GID via: getent group docker | cut -d: -f3
+# edit SONAR_DB_USER / SONAR_DB_PASSWORD
+
+docker compose -f docker-compose.devops.yml up -d vault              # Vault only
+docker compose -f docker-compose.devops.yml up -d jenkins            # Jenkins only
+docker compose -f docker-compose.devops.yml up -d sonarqube          # SonarQube only
+docker compose -f docker-compose.devops.yml up -d postgres-sonarqube # Sonar DB only
+docker compose -f docker-compose.devops.yml up -d                    # all
+docker compose -f docker-compose.devops.yml ps
+docker compose -f docker-compose.devops.yml logs -f vault
+docker compose -f docker-compose.devops.yml down
+docker compose -f docker-compose.devops.yml down -v
+```
+
+Endpoints: Vault `http://127.0.0.1:8200`, Jenkins `http://127.0.0.1:8084`, SonarQube `http://127.0.0.1:9000`.
+
+## Vault initialisation (after starting Vault)
+
+```sh
+docker exec -it vault sh
+export VAULT_ADDR=http://127.0.0.1:8200
+vault operator init
+vault operator unseal    # run 3 times
+vault login
+sh /vault/bootstrap.sh
+```
+
+See [VAULT_FOR_FIRSTT_TIME.md](VAULT_FOR_FIRSTT_TIME.md) for the full Vault setup.
+
+## Health checks
+
+```sh
+curl http://localhost:8080/actuator/health
+curl http://localhost:8081/actuator/health
+curl http://localhost:8082/actuator/health
+curl http://localhost:8083/actuator/health
+curl http://localhost:8084/actuator/health
+```

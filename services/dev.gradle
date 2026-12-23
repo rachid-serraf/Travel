@@ -1,0 +1,262 @@
+def services = [
+    'api-gateway',
+    'auth-service',
+    'user-service',
+    'travel-service',
+    'payment-service'
+]
+
+def rootDir = rootProject.projectDir // Travel/services
+def projectRoot = rootDir.parentFile // Travel: compose file and .env
+def gradlewPath = new File(rootDir, 'gradlew').absolutePath
+def devDir = new File(rootDir, '.dev')
+def pidFile = new File(devDir, 'pids')
+
+def commandWords = ['up', 'start', 'down', 'stop', 'restart', 'status', 'compile']
+def taskNames = gradle.startParameter.taskNames
+def subcommand = null
+def positionalServices = []
+
+if (taskNames.contains('dev')) {
+    def tail = taskNames.drop(taskNames.indexOf('dev') + 1)
+    if (tail) {
+        subcommand = tail[0].toLowerCase()
+        positionalServices = tail.drop(1)
+    }
+} else {
+    def direct = taskNames.find { it.toLowerCase() in commandWords }
+    if (direct) {
+        subcommand = direct.toLowerCase()
+        positionalServices = taskNames.dropWhile { it != direct }.drop(1)
+    }
+}
+
+if (subcommand && !(subcommand in commandWords)) {
+    throw new GradleException("Unknown dev command '${subcommand}'. Use: up, start, down, stop, restart, status, compile")
+}
+
+positionalServices.each { svc ->
+    if (!(svc in services)) {
+        throw new GradleException("Unknown service '${svc}'. Valid services: ${services.join(', ')}")
+    }
+}
+
+def targets = positionalServices ?: services
+
+positionalServices.each { svc ->
+    if (tasks.findByName(svc) == null) {
+        tasks.register(svc) {
+            doLast { }
+        }
+    }
+}
+
+// Line format in .dev/pids: <pid> <startMillis> <service>
+def readPidEntries = {
+    if (!pidFile.exists()) return []
+    return pidFile.readLines()
+        .collect { it.trim().split(/\s+/, 3) }
+        .findAll { it.length == 3 && it[0].matches(/\d+/) && it[1].matches(/\d+/) }
+        .collect { [pid: it[0].toLong(), started: it[1].toLong(), svc: it[2]] }
+}
+
+def writePids = { entries ->
+    if (entries) {
+        pidFile.text = entries.collect { "${it.pid} ${it.started} ${it.svc}" }.join('\n') + '\n'
+    } else {
+        pidFile.delete()
+    }
+}
+
+def startMillis = { ProcessHandle handle ->
+    handle.info().startInstant().map { it.toEpochMilli() }.orElse(0L)
+}
+
+// Returns the handle only if the PID is alive AND is still the process we started
+def liveHandle = { entry ->
+    def handle = ProcessHandle.of(entry.pid).orElse(null)
+    if (handle == null || !handle.isAlive()) return null
+    // small tolerance: the reported start time can shift slightly
+    return Math.abs(startMillis(handle) - entry.started) <= 2000 ? handle : null
+}
+
+// Names must match the services in your compose file
+def dbServices = ['postgres', 'neo4j']
+
+def requiredEnv = [
+    'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB', 'POSTGRES_PORT',
+    'NEO4J_USERNAME', 'NEO4J_PASSWORD', 'NEO4J_HTTP_PORT', 'NEO4J_BOLT_PORT',
+    'DATABASE_URL', 'DATABASE_USERNAME', 'DATABASE_PASSWORD', 'NEO4J_URI'
+]
+
+def loadEnv = {
+    def envFile = new File(projectRoot, '.env')
+    if (!envFile.isFile()) {
+        throw new GradleException("Missing .env in ${projectRoot}. Create it with: ${requiredEnv.join(', ')}")
+    }
+
+    def env = [:]
+    envFile.eachLine { raw ->
+        def line = raw.trim()
+        if (!line || line.startsWith('#') || !line.contains('=')) return
+        def (key, value) = line.split('=', 2).toList()
+        env[key.trim()] = value.trim().replaceAll(/^(["'])(.*)\1$/, '$2')
+    }
+
+    def missing = requiredEnv.findAll { !env[it] }
+    if (missing) {
+        throw new GradleException("Missing or empty variables in .env: ${missing.join(', ')}")
+    }
+    return env
+}
+
+tasks.register('devDbUp') {
+    group = 'dev'
+    description = 'Checks .env and starts the databases if they are not running'
+
+    doLast {
+        loadEnv()
+
+        def pb = new ProcessBuilder(['docker', 'compose', 'up', '-d', '--wait'] + dbServices)
+        pb.directory(projectRoot)
+        pb.redirectErrorStream(true)
+
+        def proc
+        try {
+            proc = pb.start()
+        } catch (IOException e) {
+            throw new GradleException('Could not run docker. Is it installed and on the PATH?', e)
+        }
+        proc.inputStream.eachLine { println it }
+
+        if (proc.waitFor() != 0) {
+            throw new GradleException('Databases failed to start, see the docker output above.')
+        }
+    }
+}
+
+tasks.register('devCompile') {
+    group = 'dev'
+    description = 'Pre-compiles target microservices before starting bootRun'
+    dependsOn targets.collect { ":${it}:classes" }
+}
+
+tasks.register('devStart') {
+    group = 'dev'
+    description = 'Starts services in background with .dev/<service>.log'
+    dependsOn 'devDbUp', 'devCompile'
+    mustRunAfter 'devStop'
+
+    doLast {
+        devDir.mkdirs()
+        def dotEnv = loadEnv()
+        def bySvc = readPidEntries().collectEntries { [(it.svc): it] }
+
+        targets.each { svc ->
+            def prev = bySvc[svc]
+            if (prev && liveHandle(prev)) {
+                println "Skipping ${svc} (already running, PID ${prev.pid})"
+                return
+            }
+
+            def logFile = new File(devDir, "${svc}.log")
+            logFile.text = ''
+
+            def pb = new ProcessBuilder([gradlewPath, ":${svc}:bootRun", '--no-daemon']*.toString())
+            pb.directory(rootDir)
+            // services run on the host, so they need the .env values; shell variables win
+            dotEnv.each { key, value -> pb.environment().putIfAbsent(key, value) }
+            pb.redirectOutput(ProcessBuilder.Redirect.to(logFile))
+            pb.redirectErrorStream(true)
+
+            def proc = pb.start()
+            bySvc[svc] = [pid: proc.pid(), started: startMillis(proc.toHandle()), svc: svc]
+            writePids(bySvc.values()) // save right away so a later failure loses nothing
+            println "Started ${svc} (PID ${proc.pid()}) -> ${logFile.path}"
+            Thread.sleep(2000)
+        }
+    }
+}
+
+tasks.register('devStop') {
+    group = 'dev'
+    description = 'Stops background microservices recorded in .dev/pids'
+    mustRunAfter 'devDbUp', 'devCompile' // on restart, check these before stopping anything
+
+    doLast {
+        def entries = readPidEntries()
+        def toStop = entries.findAll { it.svc in targets }
+
+        if (toStop.isEmpty()) {
+            println "No running entries found for: ${targets.join(', ')}"
+            return
+        }
+
+        // Capture each whole process tree BEFORE killing the parent
+        def processes = []
+        toStop.each { entry ->
+            def handle = liveHandle(entry)
+            if (handle == null) {
+                println "${entry.svc} is not running, removing stale entry"
+                return
+            }
+            processes.addAll(handle.descendants().collect(java.util.stream.Collectors.toList()))
+            processes.add(handle)
+            println "Stopping ${entry.svc} (PID ${entry.pid})..."
+        }
+
+        if (processes) {
+            processes.each { it.destroy() }
+            Thread.sleep(3000)
+            processes.findAll { it.isAlive() }.each { it.destroyForcibly() }
+        }
+
+        writePids(entries.findAll { !(it.svc in targets) })
+    }
+}
+
+tasks.register('devRestart') {
+    group = 'dev'
+    description = 'Restarts services (all or named): compile, stop, start'
+    dependsOn 'devStop', 'devStart'
+}
+
+tasks.register('devStatus') {
+    group = 'dev'
+    description = 'Shows PID and alive status from .dev/pids'
+
+    doLast {
+        def entries = readPidEntries()
+        if (entries.isEmpty()) {
+            println 'No services recorded in .dev/pids.'
+            return
+        }
+        entries.each { entry ->
+            println "${entry.svc.padRight(18)} PID=${entry.pid} alive=${liveHandle(entry) != null}"
+        }
+    }
+}
+
+[
+    up     : ['devStart',   'Start services (all or named)'],
+    start  : ['devStart',   'Start services (all or named)'],
+    down   : ['devStop',    'Stop services (all or named)'],
+    stop   : ['devStop',    'Stop services (all or named)'],
+    restart: ['devRestart', 'Restart services (all or named)'],
+    status : ['devStatus',  'Show service status'],
+    compile: ['devCompile', 'Compile services (all or named)']
+].each { name, config ->
+    tasks.register(name) {
+        group = 'dev'
+        description = config[1]
+        dependsOn config[0]
+    }
+}
+
+tasks.register('dev') {
+    group = 'dev'
+    description = 'Developer entry point: ./gradlew dev [ up | down | stop | restart | status | compile ] [service...]'
+    if (!subcommand) {
+        dependsOn 'devStart'
+    }
+}

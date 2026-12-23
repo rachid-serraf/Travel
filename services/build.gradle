@@ -33,3 +33,5 @@ subprojects {
 
     tasks.withType(Test).configureEach { useJUnitPlatform() }
 }
+
+apply from: rootProject.file('dev.gradle')

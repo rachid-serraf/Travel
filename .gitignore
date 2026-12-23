@@ -19,7 +19,6 @@ vault-password*
 # Java / Gradle build output and caches
 .gradle/
 **/build/
-gradle
 **/target/
 *.class
 *.jar
@@ -72,6 +71,9 @@ Desktop.ini
 **/docker-data/
 **/docker-volumes/
 docker-compose.override.yml
+
+# Local dev service state
+.dev/
 
 # Test and quality-tool output
 **/test-results/
