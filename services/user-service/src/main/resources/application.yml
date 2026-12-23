@@ -9,9 +9,9 @@ spring:
   application:
     name: user-service
   datasource:
-    url: ${USER_DATABASE_URL:jdbc:postgresql://localhost:5432/userdb}
-    username: ${USER_DATABASE_USERNAME:travel}
-    password: ${USER_DATABASE_PASSWORD:change-me}
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${DATABASE_USERNAME:travel}
+    password: ${DATABASE_PASSWORD:local-postgres-password}
   jpa:
     hibernate:
       ddl-auto: update

@@ -13,7 +13,7 @@ docker compose up -d postgres neo4j
 docker compose ps
 ```
 
-PostgreSQL is published only on `127.0.0.1:5432` and Neo4j on `127.0.0.1:7474`/`127.0.0.1:7687` by default. The compose configuration creates `authdb`, `userdb`, `traveldb`, and `paymentdb` and stores data in Docker volumes.
+PostgreSQL is published only on `127.0.0.1:5432` and Neo4j on `127.0.0.1:7474`/`127.0.0.1:7687` by default. All services share a single PostgreSQL database (`POSTGRES_DB`) and data is stored in Docker volumes.
 
 For a service run directly on the host, Gradle loads variables from `.env` automatically:
 
