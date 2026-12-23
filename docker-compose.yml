@@ -36,6 +36,148 @@ services:
       retries: 10
       start_period: 30s
 
+  api-gateway:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      args:
+        SERVICE: api-gateway
+    image: travel/api-gateway:local
+    container_name: travel-api-gateway
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: ${API_GATEWAY_PORT:?Set API_GATEWAY_PORT in .env}
+    ports:
+      - "${API_GATEWAY_PORT:?Set API_GATEWAY_PORT in .env}:${API_GATEWAY_PORT:?Set API_GATEWAY_PORT in .env}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${SERVER_PORT}/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on: 
+      auth-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      travel-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+
+  auth-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      args:
+        SERVICE: auth-service
+    image: travel/auth-service:local
+    container_name: travel-auth-service
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: ${AUTH_SERVICE_PORT:?Set AUTH_SERVICE_PORT in .env}
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-postgres}
+      DATABASE_USERNAME: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${AUTH_SERVICE_PORT:?Set AUTH_SERVICE_PORT in .env}:${AUTH_SERVICE_PORT:?Set AUTH_SERVICE_PORT in .env}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${SERVER_PORT}/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  user-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      args:
+        SERVICE: user-service
+    image: travel/user-service:local
+    container_name: travel-user-service
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: ${USER_SERVICE_PORT:?Set USER_SERVICE_PORT in .env}
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-postgres}
+      DATABASE_USERNAME: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${USER_SERVICE_PORT:?Set USER_SERVICE_PORT in .env}:${USER_SERVICE_PORT:?Set USER_SERVICE_PORT in .env}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${SERVER_PORT}/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  travel-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      args:
+        SERVICE: travel-service
+    image: travel/travel-service:local
+    container_name: travel-travel-service
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: ${TRAVEL_SERVICE_PORT:?Set TRAVEL_SERVICE_PORT in .env}
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-postgres}
+      DATABASE_USERNAME: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USERNAME: ${NEO4J_USERNAME:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
+    ports:
+      - "${TRAVEL_SERVICE_PORT:?Set TRAVEL_SERVICE_PORT in .env}:${TRAVEL_SERVICE_PORT:?Set TRAVEL_SERVICE_PORT in .env}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${SERVER_PORT}/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+
+  payment-service:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      args:
+        SERVICE: payment-service
+    image: travel/payment-service:local
+    container_name: travel-payment-service
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: ${PAYMENT_SERVICE_PORT:?Set PAYMENT_SERVICE_PORT in .env}
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-postgres}
+      DATABASE_USERNAME: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      PAYPAL_BASE_URL: ${PAYPAL_BASE_URL:-https://api-m.sandbox.paypal.com}
+      PAYPAL_CLIENT_ID: ${PAYPAL_CLIENT_ID:-}
+      PAYPAL_CLIENT_SECRET: ${PAYPAL_CLIENT_SECRET:-}
+    ports:
+      - "${PAYMENT_SERVICE_PORT:?Set PAYMENT_SERVICE_PORT in .env}:${PAYMENT_SERVICE_PORT:?Set PAYMENT_SERVICE_PORT in .env}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${SERVER_PORT}/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres-data:
   neo4j-data:
