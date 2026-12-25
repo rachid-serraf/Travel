@@ -1,0 +1,53 @@
+- name: Configure the controller
+  hosts: cloud
+  become: true
+  tasks:
+    - name: Get the Tailscale IP
+      ansible.builtin.command: tailscale ip -4
+      register: ts
+      changed_when: false
+
+    - name: Write the k3s config
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml
+        content: |
+          node-ip: {{ ts.stdout }}
+          flannel-iface: tailscale0
+        mode: "0600"
+      register: config
+
+    - name: Restart k3s if the config changed
+      ansible.builtin.systemd:
+        name: k3s
+        state: restarted
+      when: config is changed
+
+    - name: Read the join token
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: token
+      no_log: true
+
+- name: Join the PC as a worker
+  hosts: k8s
+  become: true
+  tasks:
+    - name: Get the Tailscale IP
+      ansible.builtin.command: tailscale ip -4
+      register: ts
+      changed_when: false
+
+    - name: Download the k3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/bin/k3s-install.sh
+        mode: "0755"
+
+    - name: Install the k3s agent
+      ansible.builtin.command: /usr/local/bin/k3s-install.sh
+      environment:
+        K3S_URL: "https://{{ hostvars['oracle-cloud'].ts.stdout }}:6443"
+        K3S_TOKEN: "{{ hostvars['oracle-cloud'].token.content | b64decode | trim }}"
+        INSTALL_K3S_EXEC: "agent --node-ip {{ ts.stdout }} --flannel-iface tailscale0"
+      args:
+        creates: /etc/systemd/system/k3s-agent.service

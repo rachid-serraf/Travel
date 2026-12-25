@@ -1,0 +1,16 @@
+- name: Install the k3s controller
+  hosts: cloud
+  become: true
+  tasks:
+    - name: Download the k3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/bin/k3s-install.sh
+        mode: "0755"
+
+    - name: Install k3s as server
+      ansible.builtin.command: /usr/local/bin/k3s-install.sh
+      environment:
+        INSTALL_K3S_EXEC: "server --disable traefik --disable servicelb"
+      args:
+        creates: /usr/local/bin/k3s

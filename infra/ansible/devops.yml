@@ -1,0 +1,30 @@
+- name: Deploy the DevOps stack
+  hosts: cloud
+  become: true
+  tasks:
+    - ansible.posix.sysctl:
+        name: vm.max_map_count
+        value: "524288"
+    - ansible.builtin.apt:
+        name: [qemu-user-static, binfmt-support]
+        update_cache: true
+    - ansible.builtin.command: getent group docker
+      register: docker_group
+      changed_when: false
+    - ansible.builtin.copy:
+        src: ../docker/
+        dest: /opt/travel-devops/
+        mode: preserve
+    - ansible.builtin.copy:
+        dest: /opt/travel-devops/.env
+        mode: "0600"
+        content: |
+          KUBECTL_VERSION=v1.37.4
+          DOCKER_GID={{ docker_group.stdout.split(':')[2] }}
+          SONAR_DB_USER=sonar
+          SONAR_DB_PASSWORD={{ lookup('ini', 'SONAR_DB_PASSWORD type=properties file=../docker/.env') }}
+      no_log: true
+    - community.docker.docker_compose_v2:
+        project_src: /opt/travel-devops
+        files: [docker-compose.devops.yml]
+        build: always
