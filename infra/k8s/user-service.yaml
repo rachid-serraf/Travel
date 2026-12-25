@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: Service          # one name, balances across the pods
+metadata:
+  name: user-service
+  namespace: travel
+spec:
+  selector:
+    app: user-service
+  ports:
+    - port: 8082
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: travel
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: user-service
+          image: travel/user-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          env:
+            - name: DATABASE_URL
+              value: jdbc:postgresql://postgres:5432/travel
+            - name: DATABASE_USERNAME
+              valueFrom:
+                secretKeyRef: {name: postgres-credentials, key: username}
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: postgres-credentials, key: password}
+          startupProbe:        # gives Java time to start
+            httpGet: {path: /actuator/health/liveness, port: 8082}
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:       # restart if it hangs
+            httpGet: {path: /actuator/health/liveness, port: 8082}
+          readinessProbe:      # send traffic only when ready
+            httpGet: {path: /actuator/health/readiness, port: 8082}
+          resources:
+            requests: {cpu: 100m, memory: 384Mi}
+            limits: {memory: 512Mi}

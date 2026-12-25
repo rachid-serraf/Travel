@@ -1,0 +1,12 @@
+workflow-aggregator
+git
+github-branch-source
+pipeline-stage-view
+credentials-binding
+docker-workflow
+kubernetes-cli
+sonar
+junit
+jacoco
+timestamper
+ws-cleanup

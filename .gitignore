@@ -84,6 +84,8 @@ docker-compose.override.yml
 
 # Ansible generated files
 *.retry
+inventory.ini
+spec.template.spec
 .ansible/
 
 # Kubernetes / local cluster state
