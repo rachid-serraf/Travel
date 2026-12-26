@@ -1,0 +1,174 @@
+def servicesList() {
+    return [
+        [id: 'api-gateway',     dir: 'services/api-gateway',     type: 'gradle', sonarName: 'API Gateway'],
+        [id: 'auth-service',    dir: 'services/auth-service',    type: 'gradle', sonarName: 'Auth Service'],
+        [id: 'user-service',    dir: 'services/user-service',    type: 'gradle', sonarName: 'User Service'],
+        [id: 'travel-service',  dir: 'services/travel-service',  type: 'gradle', sonarName: 'Travel Service'],
+        [id: 'payment-service', dir: 'services/payment-service', type: 'gradle', sonarName: 'Payment Service'],
+        [id: 'frontend',        dir: 'frontend',                 type: 'node',   sonarName: 'Frontend'],
+    ]
+}
+
+def changedServices() {
+    def ids = (env.CHANGED_SERVICES ?: '').tokenize(' ')
+    return servicesList().findAll { ids.contains(it.id) }
+}
+
+def sonarScan(String dirPath, String key, String name, String extraArgs) {
+    dir(dirPath) {
+        withSonarQubeEnv('SonarQube-Server') {
+            sh 'sonar-scanner -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.token="$SONAR_AUTH_TOKEN" ' +
+               "-Dsonar.projectKey=${key} -Dsonar.projectName='${name}' ${extraArgs}"
+        }
+    }
+    timeout(time: 5, unit: 'MINUTES') {
+        waitForQualityGate abortPipeline: true
+    }
+}
+
+def sonarArgs(svc) {
+    if (svc.type == 'gradle') {
+        def args = '-Dsonar.sources=src/main -Dsonar.java.binaries=build/classes/java/main -Dsonar.sourceEncoding=UTF-8'
+        if (fileExists("${svc.dir}/src/test")) {
+            args += ' -Dsonar.tests=src/test'
+        }
+        if (fileExists("${svc.dir}/build/test-results/test")) {
+            args += ' -Dsonar.junit.reportPaths=build/test-results/test'
+        }
+        if (fileExists("${svc.dir}/build/reports/jacoco/test/jacocoTestReport.xml")) {
+            args += ' -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml'
+        }
+        return args
+    }
+
+    def args = "-Dsonar.sources=src -Dsonar.tests=src -Dsonar.test.inclusions='**/*.spec.ts' " +
+               "-Dsonar.exclusions='**/node_modules/**,**/dist/**,**/*.spec.ts' " +
+               '-Dsonar.typescript.tsconfigPaths=tsconfig.app.json,tsconfig.spec.json -Dsonar.sourceEncoding=UTF-8'
+    if (fileExists("${svc.dir}/coverage/frontend/lcov.info")) {
+        args += ' -Dsonar.javascript.lcov.reportPaths=coverage/frontend/lcov.info'
+    }
+    return args
+}
+
+pipeline {
+    agent any
+
+    parameters {
+        booleanParam(
+            name: 'FORCE_ALL',
+            defaultValue: false,
+            description: 'Run unit tests and SonarQube scans for every service and the frontend'
+        )
+    }
+
+    environment {
+        CI = 'true'
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timeout(time: 60, unit: 'MINUTES')
+    }
+
+    stages {
+        stage('Detect Changes') {
+            steps {
+                script {
+                    sh 'git fetch --unshallow || true'
+
+                    def changedFiles
+                    if (env.CHANGE_TARGET) {
+                        sh "git fetch origin ${env.CHANGE_TARGET}"
+                        changedFiles = sh(
+                            script: "git diff --name-only origin/${env.CHANGE_TARGET}...HEAD",
+                            returnStdout: true
+                        ).trim()
+                    } else {
+                        def base = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: 'HEAD~1'
+                        changedFiles = sh(
+                            script: "git diff --name-only ${base} HEAD || find . -type f",
+                            returnStdout: true
+                        ).trim()
+                    }
+
+                    echo "Changed files:\n${changedFiles}"
+
+                    def files = changedFiles.readLines().collect {
+                        it.startsWith('./') ? it.substring(2) : it
+                    }
+                    def infraPaths = [
+                        'docker-compose.yml',
+                        'Jenkinsfile',
+                        '.env',
+                        'services/build.gradle',
+                        'services/settings.gradle',
+                        'services/dev.gradle',
+                        'services/gradlew',
+                        'services/gradlew.bat',
+                        'services/Dockerfile',
+                    ]
+                    def infra = params.FORCE_ALL || files.any {
+                        it in infraPaths || it.startsWith('services/gradle/') || it.startsWith('infra/')
+                    }
+
+                    env.INFRASTRUCTURE_CHANGED = infra.toString()
+                    env.CHANGED_SERVICES = servicesList()
+                        .findAll { svc -> infra || files.any { f -> f.startsWith(svc.dir + '/') } }
+                        .collect { it.id }
+                        .join(' ')
+
+                    echo "Changed services: ${env.CHANGED_SERVICES ?: 'none'}"
+                    echo "Infrastructure changed: ${env.INFRASTRUCTURE_CHANGED}"
+                }
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                script {
+                    for (svc in changedServices()) {
+                        echo "Testing: ${svc.id}"
+                        if (svc.type == 'gradle') {
+                            dir('services') {
+                                sh "./gradlew --no-daemon --console=plain --project-cache-dir .gradle/${svc.id} " +
+                                   ":${svc.id}:clean :${svc.id}:test"
+                            }
+                        } else {
+                            dir(svc.dir) {
+                                sh 'npm ci --no-audit --no-fund'
+                                sh 'npm run test:ci'
+                            }
+                        }
+                    }
+                }
+            }
+            post {
+                always {
+                    junit(
+                        testResults: 'services/*/build/test-results/test/*.xml,frontend/test-results/*.xml',
+                        allowEmptyResults: true
+                    )
+                }
+            }
+        }
+
+        stage('SonarQube Analysis & Quality Gate') {
+            steps {
+                script {
+                    for (svc in changedServices()) {
+                        echo "Sonar: ${svc.sonarName}"
+                        sonarScan(svc.dir, svc.id, svc.sonarName, sonarArgs(svc))
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+    }
+}
