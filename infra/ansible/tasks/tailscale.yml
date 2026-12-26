@@ -1,0 +1,81 @@
+- name: Add the Tailscale signing key
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_distribution_release }}.noarmor.gpg"
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: "0644"
+
+- name: Add the Tailscale repository
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_distribution_release }}.tailscale-keyring.list"
+    dest: /etc/apt/sources.list.d/tailscale.list
+    mode: "0644"
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    update_cache: true
+    state: present
+
+- name: Get existing Tailscale IPv4 address
+  ansible.builtin.command: tailscale ip -4
+  register: tailscale_ip_existing
+  changed_when: false
+  failed_when: false
+
+- name: Start interactive Tailscale login
+  ansible.builtin.shell: |
+    nohup tailscale up --hostname {{ (vm_hostname | default(ansible_hostname)) | quote }} > /tmp/tailscale-up.log 2>&1 &
+    echo $!
+  args:
+    executable: /bin/bash
+  changed_when: true
+  when:
+    - tailscale_login_interactive | default(false) | bool
+    - tailscale_ip_existing.rc != 0
+
+- name: Wait for the Tailscale login URL
+  ansible.builtin.shell: grep -oE 'https://login\.tailscale\.com/[A-Za-z0-9/_-]+' /tmp/tailscale-up.log | head -1
+  register: tailscale_login_url
+  until: tailscale_login_url.stdout | length > 0
+  retries: 30
+  delay: 2
+  changed_when: false
+  failed_when: false
+  when:
+    - tailscale_login_interactive | default(false) | bool
+    - tailscale_ip_existing.rc != 0
+
+- name: Show the Tailscale login URL
+  ansible.builtin.debug:
+    msg: "Open this URL in a browser to authorize the worker VM: {{ tailscale_login_url.stdout }}"
+  when:
+    - tailscale_login_interactive | default(false) | bool
+    - tailscale_ip_existing.rc != 0
+
+- name: Wait for you to approve the Tailscale login
+  ansible.builtin.pause:
+    prompt: "Approve the Tailscale login in your browser, then press Enter to continue"
+  when:
+    - tailscale_login_interactive | default(false) | bool
+    - tailscale_ip_existing.rc != 0
+
+- name: Wait for Tailscale to connect
+  ansible.builtin.command: tailscale ip -4
+  register: tailscale_ip_wait
+  until: tailscale_ip_wait.rc == 0
+  retries: 60
+  delay: 5
+  changed_when: false
+  failed_when: false
+  when:
+    - tailscale_login_interactive | default(false) | bool
+    - tailscale_ip_existing.rc != 0
+
+- name: Verify Tailscale is connected
+  ansible.builtin.assert:
+    that:
+      - tailscale_ip_wait.rc == 0
+    fail_msg: "Tailscale did not connect; check the login approval and run the playbook again."
+  when:
+    - tailscale_login_interactive | default(false) | bool
+    - tailscale_ip_existing.rc != 0

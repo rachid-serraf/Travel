@@ -1,0 +1,24 @@
+#cloud-config
+autoinstall:
+  version: 1
+  updates: security
+  identity:
+    hostname: {{ vm_hostname }}
+    username: {{ vm_user }}
+    password: "{{ vm_user_password_hash }}"
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys:
+      - "{{ vm_ssh_pub.stdout | trim }}"
+  packages:
+    - openssh-server
+    - curl
+    - ca-certificates
+  apt:
+    disable_suites:
+      - security
+  late-commands:
+    - curtin in-target -- sh -c 'echo "{{ vm_user }} ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/90-ansible-user'
+    - curtin in-target -- chmod 0440 /etc/sudoers.d/90-ansible-user
+    - curtin in-target -- systemctl enable ssh

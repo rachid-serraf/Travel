@@ -1,0 +1,451 @@
+- name: Provision a local VirtualBox worker VM
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars_files:
+    - vars/worker-vm.yml
+  tasks:
+    - name: Check VBoxManage availability
+      ansible.builtin.command: VBoxManage --version
+      register: vbox_check
+      changed_when: false
+      failed_when: false
+
+    - name: Check xorriso and curl availability
+      ansible.builtin.shell: command -v xorriso >/dev/null && command -v curl >/dev/null
+      register: host_tools_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install VirtualBox and kernel headers if missing
+      ansible.builtin.apt:
+        name:
+          - virtualbox
+          - "linux-headers-{{ ansible_kernel }}"
+        state: present
+        update_cache: true
+      become: true
+      when:
+        - vbox_check.rc != 0
+        - vm_install_host_packages | bool
+
+    - name: Install xorriso and curl if missing
+      ansible.builtin.apt:
+        name:
+          - xorriso
+          - curl
+          - ca-certificates
+        state: present
+        update_cache: true
+      become: true
+      when:
+        - host_tools_check.rc != 0
+        - vm_install_host_packages | bool
+
+    - name: Re-check VBoxManage availability
+      ansible.builtin.command: VBoxManage --version
+      register: vbox_check_after
+      changed_when: false
+      failed_when: false
+
+    - name: Fail when VirtualBox is not available
+      ansible.builtin.assert:
+        that:
+          - vbox_check_after.rc == 0
+        fail_msg: "VirtualBox (VBoxManage) is required on this host; install it or set vm_install_host_packages=true."
+
+    - name: Ensure the VM directory exists
+      ansible.builtin.file:
+        path: "{{ vm_dir }}/seed"
+        state: directory
+        mode: "0755"
+
+    - name: Ensure the SSH key directory exists
+      ansible.builtin.file:
+        path: "{{ vm_ssh_key_path | dirname }}"
+        state: directory
+        mode: "0700"
+
+    - name: Ensure the ISO cache directory exists
+      ansible.builtin.file:
+        path: "{{ vm_iso_cache_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Generate a dedicated SSH key for the worker VM
+      ansible.builtin.command:
+        argv:
+          - ssh-keygen
+          - -t
+          - ed25519
+          - -N
+          - ""
+          - -C
+          - ansible-worker-vm
+          - -f
+          - "{{ vm_ssh_key_path }}"
+        creates: "{{ vm_ssh_key_path }}"
+
+    - name: Read the worker VM SSH public key
+      ansible.builtin.command:
+        argv:
+          - cat
+          - "{{ vm_ssh_key_path }}.pub"
+      register: vm_ssh_pub
+      changed_when: false
+
+    - name: Check the Ubuntu Server ISO
+      ansible.builtin.stat:
+        path: "{{ vm_iso_path }}"
+      register: vm_iso_stat
+
+    - name: Download the Ubuntu Server ISO
+      ansible.builtin.get_url:
+        url: "{{ vm_iso_url }}"
+        dest: "{{ vm_iso_path }}"
+        mode: "0644"
+        checksum: "{{ vm_iso_checksum if (vm_iso_checksum | length > 0) else omit }}"
+      when:
+        - not vm_iso_stat.stat.exists
+        - vm_iso_url | length > 0
+
+    - name: Re-check the Ubuntu Server ISO
+      ansible.builtin.stat:
+        path: "{{ vm_iso_path }}"
+      register: vm_iso_stat_after
+
+    - name: Require an Ubuntu Server ISO
+      ansible.builtin.assert:
+        that:
+          - vm_iso_stat_after.stat.exists
+        fail_msg: "Set vm_iso_path to an existing Ubuntu Server ISO or set vm_iso_url to download one."
+
+    - name: Check the autoinstall-enabled ISO
+      ansible.builtin.stat:
+        path: "{{ vm_boot_iso_path }}"
+      register: vm_boot_iso_stat
+
+    - name: Remove any stale patched GRUB configuration
+      ansible.builtin.file:
+        path: "{{ vm_grub_cfg_path }}"
+        state: absent
+      when: not vm_boot_iso_stat.stat.exists
+
+    - name: Extract the Ubuntu GRUB configuration
+      ansible.builtin.command:
+        argv:
+          - xorriso
+          - -osirrox
+          - "on"
+          - -indev
+          - "{{ vm_iso_path }}"
+          - -extract
+          - /boot/grub/grub.cfg
+          - "{{ vm_grub_cfg_path }}"
+      when: not vm_boot_iso_stat.stat.exists
+
+    - name: Add the autoinstall kernel argument
+      ansible.builtin.replace:
+        path: "{{ vm_grub_cfg_path }}"
+        regexp: '^(\s*linux\s+/casper/\S+)\s+---'
+        replace: '\1 autoinstall ---'
+      when: not vm_boot_iso_stat.stat.exists
+
+    - name: Build the autoinstall-enabled ISO
+      ansible.builtin.command:
+        argv:
+          - xorriso
+          - -indev
+          - "{{ vm_iso_path }}"
+          - -outdev
+          - "{{ vm_boot_iso_path }}"
+          - -map
+          - "{{ vm_grub_cfg_path }}"
+          - /boot/grub/grub.cfg
+          - -boot_image
+          - any
+          - replay
+      when: not vm_boot_iso_stat.stat.exists
+
+    - name: Check whether the VM already exists
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - showvminfo
+          - "{{ vm_name }}"
+          - --machinereadable
+      register: vm_info
+      changed_when: false
+      failed_when: false
+
+    - name: Render cloud-init user-data
+      ansible.builtin.template:
+        src: templates/user-data.j2
+        dest: "{{ vm_dir }}/seed/user-data"
+        mode: "0644"
+      register: vm_user_data
+      when: vm_info.rc != 0
+
+    - name: Render cloud-init meta-data
+      ansible.builtin.template:
+        src: templates/meta-data.j2
+        dest: "{{ vm_dir }}/seed/meta-data"
+        mode: "0644"
+      register: vm_meta_data
+      when: vm_info.rc != 0
+
+    - name: Build the cloud-init seed ISO
+      ansible.builtin.command:
+        argv:
+          - xorriso
+          - -as
+          - mkisofs
+          - -output
+          - "{{ vm_seed_iso }}"
+          - -volid
+          - CIDATA
+          - -joliet
+          - -rock
+          - user-data
+          - meta-data
+        chdir: "{{ vm_dir }}/seed"
+      when: vm_info.rc != 0
+
+    - name: Create the VirtualBox VM
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - createvm
+          - --name
+          - "{{ vm_name }}"
+          - --ostype
+          - Ubuntu_64
+          - --basefolder
+          - "{{ vm_basefolder }}"
+          - --register
+      when: vm_info.rc != 0
+
+    - name: Create the VM disk
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - createmedium
+          - disk
+          - --filename
+          - "{{ vm_disk_path }}"
+          - --size
+          - "{{ vm_disk_mb }}"
+          - --format
+          - VDI
+          - --variant
+          - Standard
+      when: vm_info.rc != 0
+
+    - name: Configure VM hardware, boot order and NAT SSH forwarding
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - modifyvm
+          - "{{ vm_name }}"
+          - --memory
+          - "{{ vm_memory_mb }}"
+          - --cpus
+          - "{{ vm_cpus }}"
+          - --firmware
+          - bios
+          - --graphicscontroller
+          - vmsvga
+          - --audio-driver
+          - none
+          - --audio-enabled
+          - "off"
+          - --usb-ehci
+          - "off"
+          - --usb-ohci
+          - "off"
+          - --usb-xhci
+          - "off"
+          - --boot1
+          - disk
+          - --boot2
+          - dvd
+          - --boot3
+          - none
+          - --boot4
+          - none
+          - --nic1
+          - nat
+          - --nic-type1
+          - 82540EM
+          - --cable-connected1
+          - "on"
+          - --rtc-use-utc
+          - "on"
+          - --nat-pf1
+          - "ssh,tcp,127.0.0.1,{{ vm_ssh_port }},,22"
+      when: vm_info.rc != 0
+
+    - name: Add the SATA controller
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - storagectl
+          - "{{ vm_name }}"
+          - --name
+          - SATA
+          - --add
+          - sata
+          - --controller
+          - IntelAhci
+          - --portcount
+          - "1"
+          - --bootable
+          - "on"
+      when: vm_info.rc != 0
+
+    - name: Attach the VM disk
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - storageattach
+          - "{{ vm_name }}"
+          - --storagectl
+          - SATA
+          - --port
+          - "0"
+          - --device
+          - "0"
+          - --type
+          - hdd
+          - --medium
+          - "{{ vm_disk_path }}"
+      when: vm_info.rc != 0
+
+    - name: Add the IDE controller
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - storagectl
+          - "{{ vm_name }}"
+          - --name
+          - IDE
+          - --add
+          - ide
+          - --controller
+          - PIIX4
+          - --portcount
+          - "2"
+          - --bootable
+          - "on"
+      when: vm_info.rc != 0
+
+    - name: Attach the Ubuntu Server ISO
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - storageattach
+          - "{{ vm_name }}"
+          - --storagectl
+          - IDE
+          - --port
+          - "0"
+          - --device
+          - "0"
+          - --type
+          - dvddrive
+          - --medium
+          - "{{ vm_boot_iso_path }}"
+      when: vm_info.rc != 0
+
+    - name: Attach the cloud-init seed ISO
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - storageattach
+          - "{{ vm_name }}"
+          - --storagectl
+          - IDE
+          - --port
+          - "1"
+          - --device
+          - "0"
+          - --type
+          - dvddrive
+          - --medium
+          - "{{ vm_seed_iso }}"
+      when: vm_info.rc != 0
+
+    - name: Get the current VM state
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - showvminfo
+          - "{{ vm_name }}"
+          - --machinereadable
+      register: vm_state_info
+      changed_when: false
+
+    - name: Start the VM headless
+      ansible.builtin.command:
+        argv:
+          - VBoxManage
+          - startvm
+          - "{{ vm_name }}"
+          - --type
+          - headless
+      when: vm_state_info.stdout is not search('VMState="running"')
+
+    - name: Wait for SSH on the VM
+      ansible.builtin.command:
+        argv:
+          - ssh
+          - -i
+          - "{{ vm_ssh_key_path }}"
+          - -p
+          - "{{ vm_ssh_port }}"
+          - -o
+          - BatchMode=yes
+          - -o
+          - ConnectTimeout=5
+          - -o
+          - StrictHostKeyChecking=no
+          - -o
+          - UserKnownHostsFile=/dev/null
+          - "{{ vm_user }}@127.0.0.1"
+          - "true"
+      register: vm_ssh_check
+      until: vm_ssh_check.rc == 0
+      retries: "{{ (vm_boot_timeout / 10) | int }}"
+      delay: 10
+      changed_when: false
+
+    - name: Add the worker VM to the in-memory inventory
+      ansible.builtin.add_host:
+        name: "{{ vm_hostname }}"
+        groups: worker_vm
+        ansible_host: 127.0.0.1
+        ansible_port: "{{ vm_ssh_port }}"
+        ansible_user: "{{ vm_user }}"
+        ansible_ssh_private_key_file: "{{ vm_ssh_key_path }}"
+        ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+        ansible_python_interpreter: /usr/bin/python3
+
+- name: Configure the worker VM and join the k3s cluster
+  hosts: worker_vm
+  become: true
+  gather_facts: true
+  vars_files:
+    - vars/worker-vm.yml
+  tasks:
+    - name: Wait for cloud-init to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Install Tailscale and log in interactively
+      ansible.builtin.include_tasks: tasks/tailscale.yml
+      vars:
+        tailscale_login_interactive: true
+
+    - name: Join the k3s cluster as an agent
+      ansible.builtin.include_tasks: tasks/k3s-agent.yml

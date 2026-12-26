@@ -1,0 +1,25 @@
+vm_name: k3s-worker
+vm_hostname: k3s-worker
+vm_user: worker
+vm_user_password: ubuntu
+vm_user_password_hash: "{{ vm_user_password | password_hash('sha512', 'travelvm') }}"
+vm_cpus: 2
+vm_memory_mb: 2048
+vm_disk_mb: 20480
+vm_ssh_port: 2222
+vm_basefolder: "{{ ansible_env.HOME }}/VirtualBox VMs"
+vm_dir: "{{ vm_basefolder }}/{{ vm_name }}"
+vm_disk_path: "{{ vm_dir }}/{{ vm_name }}.vdi"
+vm_seed_iso: "{{ vm_dir }}/seed.iso"
+vm_ssh_key_path: "{{ ansible_env.HOME }}/.ssh/k3s-worker.key"
+vm_iso_cache_dir: "{{ ansible_env.HOME }}/.cache/ansible-vm"
+vm_iso_filename: ubuntu-24.04.3-live-server-amd64.iso
+vm_iso_path: "{{ vm_iso_cache_dir }}/{{ vm_iso_filename }}"
+vm_boot_iso_path: "{{ vm_iso_path | regex_replace('[.]iso$', '-autoinstall.iso') }}"
+vm_grub_cfg_path: "{{ vm_boot_iso_path }}.grub.cfg"
+vm_iso_url: "https://releases.ubuntu.com/24.04.3/ubuntu-24.04.3-live-server-amd64.iso"
+vm_iso_checksum: "sha256:c3514bf0056180d09376462a7a1b4f213c1d6e8ea67fae5c25099c6fd3d8274b"
+vm_install_host_packages: true
+vm_boot_timeout: 1800
+k3s_controller_host: oracle-cloud
+k3s_version: "v1.37.4+k3s1"
