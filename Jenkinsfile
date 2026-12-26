@@ -76,13 +76,19 @@ pipeline {
         stage('Detect Changes') {
             steps {
                 script {
-                    sh 'git fetch --unshallow || true'
+                    sh 'git fetch --unshallow --no-tags || true'
 
                     def changedFiles
                     if (env.CHANGE_TARGET) {
-                        sh "git fetch origin ${env.CHANGE_TARGET}"
+                        def targetRef = "refs/remotes/origin/${env.CHANGE_TARGET}"
+                        sh "git fetch --no-tags origin +refs/heads/${env.CHANGE_TARGET}:${targetRef}"
+                        def mergeBase = sh(
+                            script: "git merge-base HEAD ${targetRef} 2>/dev/null || true",
+                            returnStdout: true
+                        ).trim()
+                        def baseRef = mergeBase ?: targetRef
                         changedFiles = sh(
-                            script: "git diff --name-only origin/${env.CHANGE_TARGET}...HEAD",
+                            script: "git diff --name-only ${baseRef} HEAD",
                             returnStdout: true
                         ).trim()
                     } else {
