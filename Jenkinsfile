@@ -88,7 +88,7 @@ pipeline {
             defaultValue: false,
             description: 'Run unit tests and SonarQube scans for every service and the frontend'
         )
-        stringParam(
+        string(
             name: 'SONAR_SERVER',
             defaultValue: 'SonarQube-Server',
             description: 'Jenkins SonarQube server name (Manage Jenkins > System > SonarQube servers)'
