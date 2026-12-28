@@ -15,11 +15,39 @@ def changedServices() {
 }
 
 def sonarScan(String dirPath, String key, String name, String extraArgs) {
-    dir(dirPath) {
-        withSonarQubeEnv('SonarQube-Server') {
-            sh 'sonar-scanner -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.token="$SONAR_AUTH_TOKEN" ' +
-               "-Dsonar.projectKey=${key} -Dsonar.projectName='${name}' ${extraArgs}"
+    def server = (env.SONAR_SERVER ?: 'SonarQube-Server').trim()
+    def debugFlag = env.SONAR_DEBUG == 'true' ? '-X' : ''
+    try {
+        dir(dirPath) {
+            withSonarQubeEnv(server) {
+                sh """set -eu
+                      echo "SonarQube server: ${server}"
+                      echo "Workspace: \$WORKSPACE"
+                      if [ -z "\${SONAR_HOST_URL:-}" ]; then
+                          echo "ERROR: SONAR_HOST_URL is empty; check SonarQube server '${server}' in Jenkins"
+                          exit 1
+                      fi
+                      echo "SONAR_HOST_URL=\$SONAR_HOST_URL"
+                      TOKEN="\${SONAR_AUTH_TOKEN:-\${SONAR_TOKEN:-}}"
+                      if [ -z "\$TOKEN" ]; then
+                          echo "ERROR: no SonarQube token injected; configure credentials on server '${server}' in Jenkins"
+                          exit 1
+                      fi
+                      echo "SonarQube token injected: yes"
+                      SCANNER=\$(command -v sonar-scanner || true)
+                      if [ -z "\$SCANNER" ]; then
+                          echo "ERROR: sonar-scanner not found in PATH"
+                          exit 127
+                      fi
+                      echo "sonar-scanner: \$SCANNER"
+                      sonar-scanner --version
+                      sonar-scanner ${debugFlag} -Dsonar.host.url="\$SONAR_HOST_URL" -Dsonar.token="\$TOKEN" -Dsonar.projectKey=${key} -Dsonar.projectName="${name}" ${extraArgs}
+                """
+            }
         }
+    } catch (err) {
+        echo "SonarQube scan failed for ${key} using server '${server}': ${err.message}"
+        throw err
     }
     timeout(time: 5, unit: 'MINUTES') {
         waitForQualityGate abortPipeline: true
@@ -27,15 +55,16 @@ def sonarScan(String dirPath, String key, String name, String extraArgs) {
 }
 
 def sonarArgs(svc) {
+    def workspace = env.WORKSPACE
     if (svc.type == 'gradle') {
         def args = '-Dsonar.sources=src/main -Dsonar.java.binaries=build/classes/java/main -Dsonar.sourceEncoding=UTF-8'
-        if (fileExists("${svc.dir}/src/test")) {
+        if (fileExists("${workspace}/${svc.dir}/src/test")) {
             args += ' -Dsonar.tests=src/test'
         }
-        if (fileExists("${svc.dir}/build/test-results/test")) {
+        if (fileExists("${workspace}/${svc.dir}/build/test-results/test")) {
             args += ' -Dsonar.junit.reportPaths=build/test-results/test'
         }
-        if (fileExists("${svc.dir}/build/reports/jacoco/test/jacocoTestReport.xml")) {
+        if (fileExists("${workspace}/${svc.dir}/build/reports/jacoco/test/jacocoTestReport.xml")) {
             args += ' -Dsonar.coverage.jacoco.xmlReportPaths=build/reports/jacoco/test/jacocoTestReport.xml'
         }
         return args
@@ -44,7 +73,7 @@ def sonarArgs(svc) {
     def args = "-Dsonar.sources=src -Dsonar.tests=src -Dsonar.test.inclusions='**/*.spec.ts' " +
                "-Dsonar.exclusions='**/node_modules/**,**/dist/**,**/*.spec.ts' " +
                '-Dsonar.typescript.tsconfigPaths=tsconfig.app.json,tsconfig.spec.json -Dsonar.sourceEncoding=UTF-8'
-    if (fileExists("${svc.dir}/coverage/frontend/lcov.info")) {
+    if (fileExists("${workspace}/${svc.dir}/coverage/frontend/lcov.info")) {
         args += ' -Dsonar.javascript.lcov.reportPaths=coverage/frontend/lcov.info'
     }
     return args
@@ -58,6 +87,16 @@ pipeline {
             name: 'FORCE_ALL',
             defaultValue: false,
             description: 'Run unit tests and SonarQube scans for every service and the frontend'
+        )
+        string(
+            name: 'SONAR_SERVER',
+            defaultValue: 'SonarQube-Server',
+            description: 'Jenkins SonarQube server name (Manage Jenkins > System > SonarQube servers)'
+        )
+        booleanParam(
+            name: 'SONAR_DEBUG',
+            defaultValue: false,
+            description: 'Run sonar-scanner with -X debug logging'
         )
     }
 
@@ -86,9 +125,15 @@ pipeline {
                         returnStdout: true
                     ).trim()
                     if (env.CHANGE_TARGET) {
-                        sh "git fetch origin ${env.CHANGE_TARGET}"
+                        def targetRef = "refs/remotes/origin/${env.CHANGE_TARGET}"
+                        sh "git fetch --no-tags origin +refs/heads/${env.CHANGE_TARGET}:${targetRef}"
+                        def mergeBase = sh(
+                            script: "git merge-base HEAD ${targetRef} 2>/dev/null || true",
+                            returnStdout: true
+                        ).trim()
+                        def baseRef = mergeBase ?: targetRef
                         changedFiles = sh(
-                            script: "git diff --name-only origin/${env.CHANGE_TARGET}...HEAD",
+                            script: "git diff --name-only ${baseRef} HEAD",
                             returnStdout: true
                         ).trim()
                     } else {
@@ -164,6 +209,12 @@ pipeline {
             steps {
                 script {
                     for (svc in changedServices()) {
+                        if (svc.type == 'gradle') {
+                            def classesDir = "${env.WORKSPACE}/${svc.dir}/build/classes/java/main"
+                            if (!fileExists(classesDir)) {
+                                error("Missing compiled classes at ${classesDir}; run unit tests for ${svc.id} first")
+                            }
+                        }
                         echo "Sonar: ${svc.sonarName}"
                         sonarScan(svc.dir, svc.id, svc.sonarName, sonarArgs(svc))
                     }
