@@ -161,7 +161,8 @@ pipeline {
                         'services/Dockerfile',
                     ]
                     def infra = params.FORCE_ALL || files.any {
-                        it in infraPaths || it.startsWith('services/gradle/') || it.startsWith('infra/')
+                        it in infraPaths || it.startsWith('services/gradle/') ||
+                            it.startsWith('services/common-security/') || it.startsWith('infra/')
                     }
 
                     env.INFRASTRUCTURE_CHANGED = infra.toString()

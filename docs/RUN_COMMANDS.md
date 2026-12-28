@@ -87,6 +87,21 @@ cd services
 - Logs are written to `services/.dev/<service>.log`.
 - PIDs are tracked in `services/.dev/pids`; do not edit or commit `.dev/`.
 
+## Authentication quick check
+
+```sh
+# Login through the gateway (default first admin from .env)
+curl -s -X POST http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"local-admin-password"}'
+
+# Public JWKS
+curl http://localhost:8080/.well-known/jwks.json
+
+# Protected endpoint: 401 without a token, 403 for non-admin roles
+curl -i http://localhost:8080/api/users
+```
+
 ## Build, test, and images
 
 ```sh
