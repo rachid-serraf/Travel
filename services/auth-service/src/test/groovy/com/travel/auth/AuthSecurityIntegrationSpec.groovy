@@ -252,6 +252,39 @@ class AuthSecurityIntegrationSpec extends Specification {
                 .andExpect(status().isUnauthorized())
     }
 
+    def 'duplicate username returns 409'() {
+        given:
+        def adminToken = login('admin', 'AdminPass123!').get('accessToken').asText()
+        def username = 'duplicate-' + UUID.randomUUID()
+        createCredential(adminToken, username, 'Password123!', 'TRAVELER')
+
+        expect:
+        mockMvc.perform(post('/api/internal/credentials')
+                .header('Authorization', 'Bearer ' + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(credentialJson(username, 'Password123!')))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath('$.error').value('username_exists'))
+    }
+
+    def 'unknown credential id returns 404 for disable and permanent delete'() {
+        given:
+        def adminToken = login('admin', 'AdminPass123!').get('accessToken').asText()
+        def id = UUID.randomUUID()
+
+        expect:
+        mockMvc.perform(delete('/api/internal/credentials/{id}', id)
+                .header('Authorization', 'Bearer ' + adminToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath('$.error').value('not_found'))
+
+        and:
+        mockMvc.perform(delete('/api/internal/credentials/{id}/permanent', id)
+                .header('Authorization', 'Bearer ' + adminToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath('$.error').value('not_found'))
+    }
+
     private JsonNode login(String username, String password) {
         MvcResult result = mockMvc.perform(post('/api/auth/login')
                 .contentType(MediaType.APPLICATION_JSON)
