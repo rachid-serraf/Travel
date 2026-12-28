@@ -117,7 +117,13 @@ pipeline {
                 script {
                     sh 'git fetch --unshallow --no-tags || true'
 
-                    def changedFiles
+                    def target = env.CHANGE_TARGET ?: 'main'
+                    sh "git fetch --no-tags origin +refs/heads/${target}:refs/remotes/origin/${target}"
+                    
+                    def changedFiles = sh(
+                        script: "git diff --name-only origin/${target}...HEAD",
+                        returnStdout: true
+                    ).trim()
                     if (env.CHANGE_TARGET) {
                         def targetRef = "refs/remotes/origin/${env.CHANGE_TARGET}"
                         sh "git fetch --no-tags origin +refs/heads/${env.CHANGE_TARGET}:${targetRef}"
