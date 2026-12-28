@@ -17,7 +17,7 @@ ENV SONAR_SCANNER_HOME=/opt/sonar-scanner
 ENV PATH="${SONAR_SCANNER_HOME}/bin:${PATH}"
 
 # kubectl
-ARG KUBECTL_VERSION
+ARG KUBECTL_VERSION=v1.31.4
 RUN curl -fsSLo /usr/local/bin/kubectl \
       "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/$(dpkg --print-architecture)/kubectl" \
  && chmod +x /usr/local/bin/kubectl
