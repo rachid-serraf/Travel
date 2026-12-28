@@ -1,0 +1,70 @@
+package com.travel.user
+
+import com.travel.security.model.Role
+import com.travel.user.client.AuthServiceClient
+import com.travel.user.dto.CreateUserRequest
+import com.travel.user.dto.CredentialsResponse
+import com.travel.user.model.User
+import com.travel.user.repository.UserRepository
+import com.travel.user.service.UserService
+import org.springframework.http.HttpStatus
+import org.springframework.web.server.ResponseStatusException
+import spock.lang.Specification
+
+class UserServiceSpec extends Specification {
+
+    UserRepository repository = Mock()
+    AuthServiceClient authClient = Mock()
+    UserService service = new UserService(repository, authClient)
+
+    def 'rolls back credentials when profile save fails'() {
+        given:
+        def id = UUID.randomUUID()
+        def request = new CreateUserRequest(
+                'alice', 'Password123!', 'Alice', 'alice@example.com', Role.TRAVELER)
+        repository.existsByEmail(request.email()) >> false
+        authClient.createCredentials(
+                'alice', 'Password123!', Role.TRAVELER, 'Bearer token') >>
+                new CredentialsResponse(id, 'alice', Role.TRAVELER, true)
+        repository.saveAndFlush(_ as User) >> { throw new RuntimeException('db down') }
+
+        when:
+        service.create(request, 'Bearer token')
+
+        then:
+        def ex = thrown(ResponseStatusException)
+        ex.statusCode.value() == HttpStatus.INTERNAL_SERVER_ERROR.value()
+        1 * authClient.deleteCredentials(id, 'Bearer token')
+    }
+
+    def 'disables credentials before deleting profile'() {
+        given:
+        def id = UUID.randomUUID()
+        repository.findById(id) >> Optional.of(new User(id, 'Bob', 'bob@example.com'))
+
+        when:
+        service.delete(id, 'Bearer token')
+
+        then:
+        1 * authClient.disableCredentials(id, 'Bearer token')
+
+        then:
+        1 * repository.deleteById(id)
+    }
+
+    def 'does not delete profile when disabling credentials fails'() {
+        given:
+        def id = UUID.randomUUID()
+        repository.findById(id) >> Optional.of(new User(id, 'Bob', 'bob@example.com'))
+        authClient.disableCredentials(id, 'Bearer token') >> {
+            throw new IllegalStateException('auth down')
+        }
+
+        when:
+        service.delete(id, 'Bearer token')
+
+        then:
+        thrown(IllegalStateException)
+        0 * repository.deleteById(_)
+    }
+}
