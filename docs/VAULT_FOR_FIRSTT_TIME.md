@@ -15,3 +15,9 @@ vault auth enable userpass
 vault write auth/userpass/users/<your-user> password='<strong-password>' policies=admin
 ```
 Log in as that user, check that vault kv get secret/travel/postgres works, then revoke the root token: vault token revoke <root-token>.
+## Auth secrets
+
+`bootstrap.sh` seeds two secrets used by `auth-service`:
+
+- `secret/travel/first-admin` (`username`, `password`) -> inject as `FIRST_ADMIN_USERNAME` and `FIRST_ADMIN_PASSWORD`; the first admin is created at startup when the account does not exist yet.
+- `secret/travel/jwt` (`private-key-base64`, `public-key-base64`) -> inject as `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY` for stable RS256 signing across restarts. If no key is injected, the service generates an ephemeral development key pair.

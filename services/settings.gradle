@@ -1,3 +1,3 @@
 rootProject.name = 'travel-services'
 
-include 'api-gateway', 'auth-service', 'user-service', 'travel-service', 'payment-service'
+include 'common-security', 'api-gateway', 'auth-service', 'user-service', 'travel-service', 'payment-service'

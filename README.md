@@ -3,6 +3,8 @@ Distributed travel management platform built with microservices, PostgreSQL, Neo
 
 Backend services are under [services](services/README.md). The service modules use Spring Boot, Gradle, Spock, and Google Jib.
 
+Authentication architecture, token/JWKS behavior, and refresh-token flow: [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
+
 ## Local infrastructure
 
 Copy [.env.example](.env.example) to `.env`, replace the development credentials, then start PostgreSQL and Neo4j:
