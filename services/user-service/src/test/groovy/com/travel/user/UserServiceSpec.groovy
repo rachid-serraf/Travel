@@ -37,6 +37,55 @@ class UserServiceSpec extends Specification {
         1 * authClient.deleteCredentials(id, 'Bearer token')
     }
 
+    def 'findById throws 404 when user does not exist'() {
+        given:
+        def id = UUID.randomUUID()
+        repository.findById(id) >> Optional.empty()
+
+        when:
+        service.findById(id)
+
+        then:
+        def ex = thrown(ResponseStatusException)
+        ex.statusCode.value() == HttpStatus.NOT_FOUND.value()
+        ex.reason == 'User not found'
+    }
+
+    def 'create rejects duplicate email before calling auth service'() {
+        given:
+        def request = new CreateUserRequest(
+                'alice', 'Password123!', 'Alice', 'alice@example.com', Role.TRAVELER)
+        repository.existsByEmail(request.email()) >> true
+
+        when:
+        service.create(request, 'Bearer token')
+
+        then:
+        def ex = thrown(ResponseStatusException)
+        ex.statusCode.value() == HttpStatus.CONFLICT.value()
+        ex.reason == 'Email already exists'
+        0 * authClient.createCredentials(_, _, _, _)
+    }
+
+    def 'create maps auth service conflict to 409'() {
+        given:
+        def request = new CreateUserRequest(
+                'alice', 'Password123!', 'Alice', 'alice@example.com', Role.TRAVELER)
+        repository.existsByEmail(request.email()) >> false
+        authClient.createCredentials(
+                'alice', 'Password123!', Role.TRAVELER, 'Bearer token') >> {
+            throw new IllegalStateException('Username already exists')
+        }
+
+        when:
+        service.create(request, 'Bearer token')
+
+        then:
+        def ex = thrown(ResponseStatusException)
+        ex.statusCode.value() == HttpStatus.CONFLICT.value()
+        ex.reason == 'Username already exists'
+    }
+
     def 'disables credentials before deleting profile'() {
         given:
         def id = UUID.randomUUID()
