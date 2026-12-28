@@ -24,7 +24,7 @@ services:
       context: .
       dockerfile: Dockerfile.jenkins
       args:
-        KUBECTL_VERSION: ${KUBECTL_VERSION}
+        KUBECTL_VERSION: ${KUBECTL_VERSION:-v1.31.4}
     container_name: jenkins
     restart: unless-stopped
     security_opt:
