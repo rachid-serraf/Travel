@@ -1,0 +1,179 @@
+@use '../../../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $gutter-md;
+
+  @include sm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include lg {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.metric-card {
+  gap: $gutter-xs;
+}
+
+.entity-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-lg;
+}
+
+.entity-tablist {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: $gutter-sm;
+  padding: $gutter-xs;
+  border-radius: $radius-full;
+  background: $light-surface-container-lowest;
+  box-shadow: $shadow-sm;
+}
+
+.data-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: $radius-lg;
+  background: $light-surface-container-lowest;
+  box-shadow: $shadow-sm;
+}
+
+.data-table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+
+.data-table thead {
+  background: $light-surface-container-low;
+}
+
+.data-table th,
+.data-table td {
+  padding: $gutter-md $gutter-lg;
+}
+
+.data-table tbody tr {
+  @include state-transition;
+
+  &:hover {
+    background: $light-surface-container-low;
+  }
+}
+
+.data-table tbody tr + tr {
+  border-top: 1px solid $light-surface-container-low;
+}
+
+.data-table__cell--right {
+  text-align: right;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: $gutter-xs;
+}
+
+.gateway-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $gutter-lg;
+
+  @include md {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.gateway-card {
+  gap: $gutter-md;
+
+  @include lg {
+    padding: $gutter-xl;
+  }
+}
+
+.gateway-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gateway-card__identity {
+  display: flex;
+  align-items: center;
+  gap: $gutter-md;
+}
+
+.gateway-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: $gutter-sm;
+}
+
+.admin-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $gutter-md;
+  background: rgba($light-scrim, 0.3);
+}
+
+.admin-modal__dialog {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-md;
+  width: 100%;
+  max-width: 28rem;
+  padding: $gutter-lg;
+  border-radius: $radius-xl;
+  background: $light-surface-container-lowest;
+  box-shadow: $shadow-lg;
+
+  @include lg {
+    padding: $gutter-xl;
+  }
+}
+
+.admin-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-modal__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: $radius-full;
+  background: $light-surface-container-low;
+  color: $light-on-surface;
+
+  &:hover {
+    background: $light-surface-container-high;
+  }
+}
+
+.admin-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $gutter-sm;
+  padding-top: $gutter-sm;
+}

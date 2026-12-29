@@ -1,0 +1,14 @@
+<svg
+  class="brand-logo__mark"
+  [attr.width]="variant() === 'auth' ? 32 : 28"
+  [attr.height]="variant() === 'auth' ? 32 : 28"
+  viewBox="0 0 28 28"
+  fill="none"
+  aria-hidden="true"
+>
+  <path
+    d="M14 4L16.5 11.5L24 14L16.5 16.5L14 24L11.5 16.5L4 14L11.5 11.5L14 4Z"
+    fill="currentColor"
+  />
+</svg>
+<span class="brand-logo__text" [class.brand-logo__text--auth]="variant() === 'auth'">TRIPRISE</span>

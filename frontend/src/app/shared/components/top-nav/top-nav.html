@@ -1,0 +1,40 @@
+<header class="top-nav">
+  <a routerLink="/dashboard" class="top-nav__brand" aria-label="Triprise home">
+    <app-brand-logo />
+  </a>
+
+  <nav aria-label="Primary navigation" class="top-nav__nav">
+    @for (item of navItems; track item.key) {
+      <a
+        [routerLink]="item.route"
+        class="top-nav__link"
+        [class.top-nav__link--active]="activeNav() === item.key"
+        [attr.aria-current]="activeNav() === item.key ? 'page' : null"
+      >
+        <span class="text-label-lg">{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+
+  <div class="top-nav__actions">
+    <label class="top-nav__search">
+      <span class="sr-only">{{ searchLabel() }}</span>
+      <span class="material-symbols-outlined top-nav__search-icon" aria-hidden="true">search</span>
+      <input type="search" placeholder="Search" class="input input--search top-nav__search-input" />
+    </label>
+
+    <button type="button" aria-label="Notifications" class="icon-btn top-nav__icon-btn">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+    </button>
+
+    <a
+      routerLink="/profile"
+      class="icon-btn"
+      [class.icon-btn--active]="profileActive()"
+      [attr.aria-current]="profileActive() ? 'page' : null"
+      aria-label="Account profile"
+    >
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+    </a>
+  </div>
+</header>

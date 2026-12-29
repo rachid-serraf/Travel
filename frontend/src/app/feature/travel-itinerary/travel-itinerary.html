@@ -1,0 +1,119 @@
+<app-shell activeNav="itinerary" searchLabel="Search itinerary">
+  <section class="trip-summary">
+    <div class="trip-summary__copy">
+      <div class="trip-summary__meta">
+        <span class="text-label-md text-light-primary uppercase tracking-wide">Trip #TRP-2026-084</span>
+        <span class="chip chip--secondary">Confirmed</span>
+      </div>
+      <h1 class="text-headline-responsive text-charcoal-ink">Paris (CDG) → Zurich (ZRH)</h1>
+      <p class="text-body-md text-light-on-surface-variant">
+        Mar 24 – Mar 28, 2026 • 4 days • Traveler: Elena Rostova
+      </p>
+    </div>
+
+    <div class="trip-summary__actions">
+      <button type="button" class="btn btn--ink btn--gap-xs">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+        <span class="text-label-lg">Edit travel</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="day-tabs" role="tablist" aria-label="Itinerary days">
+    @for (tab of dayTabs; track tab.key) {
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeDay() === tab.key"
+        [attr.data-day]="tab.key"
+        class="pill-tab"
+        [class.pill-tab--ink]="activeDay() === tab.key"
+        [class.pill-tab--white]="activeDay() !== tab.key"
+        (click)="selectDay(tab.key)"
+      >
+        <span class="text-label-lg">{{ tab.label }}</span>
+      </button>
+    }
+  </div>
+
+  <main class="workspace-grid">
+    <section class="workspace-main workspace-main--tight">
+      @for (day of days; track day.key) {
+        <article
+          class="surface-card day-card"
+          [attr.data-day]="day.key"
+          [hidden]="activeDay() !== 'all' && activeDay() !== day.key"
+        >
+          <header class="card-header">
+            <h2 class="section-title">{{ day.title }}</h2>
+            <span class="text-label-md text-light-primary">{{ day.subtitle }}</span>
+          </header>
+
+          <div class="day-events">
+            @for (item of day.items; track item.title) {
+              <div class="schedule-item">
+                <div class="schedule-item__main">
+                  <span class="text-mono-md text-light-primary tabular-nums">{{ item.time }}</span>
+                  <div>
+                    <p class="text-title-md text-light-on-surface">{{ item.title }}</p>
+                    <p class="text-label-sm text-light-on-surface-variant">{{ item.detail }}</p>
+                  </div>
+                </div>
+                <span class="chip chip--white">{{ item.tag }}</span>
+              </div>
+            }
+          </div>
+        </article>
+      }
+    </section>
+
+    <aside class="workspace-aside">
+      <article class="surface-card side-card">
+        <header class="card-header">
+          <h2 class="section-title">ACCOMMODATION</h2>
+          <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">
+            hotel
+          </span>
+        </header>
+        <div class="info-box">
+          <p class="text-title-md text-light-on-surface">Limmat Village Guesthouse</p>
+          <p class="text-body-md text-light-on-surface-variant">Check-in: Mar 24 • 16:30</p>
+          <p class="text-body-md text-light-on-surface-variant">Check-out: Mar 28 • 11:00</p>
+          <p class="info-box__conf text-mono-sm text-light-primary">Conf #LVG-9042</p>
+        </div>
+      </article>
+
+      <article class="surface-card side-card">
+        <header class="card-header">
+          <h2 class="section-title">TRANSPORTATION</h2>
+          <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">
+            flight
+          </span>
+        </header>
+        <div class="sidebar-list">
+          <div class="info-box">
+            <p class="text-title-md text-light-on-surface">Swiss Air LX633</p>
+            <p class="text-mono-sm text-light-on-surface-variant">CDG 08:45 AM → ZRH 10:00 AM</p>
+          </div>
+          <div class="info-box">
+            <p class="text-title-md text-light-on-surface">Swiss Travel Pass (4 Days)</p>
+            <p class="text-label-sm text-light-on-surface-variant">
+              Unlimited rail, tram &amp; lake ferry
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <article class="surface-card side-card">
+        <header class="card-header">
+          <h2 class="section-title">PAYMENT SUMMARY</h2>
+          <span class="chip chip--secondary">Paid</span>
+        </header>
+        <div class="payment-row">
+          <span class="text-body-md text-light-on-surface-variant">Stripe Sandbox •••• 4242</span>
+          <span class="font-mono text-title-lg text-charcoal-ink tabular-nums">$640.00</span>
+        </div>
+      </article>
+    </aside>
+  </main>
+</app-shell>

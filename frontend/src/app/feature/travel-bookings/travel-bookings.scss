@@ -1,0 +1,361 @@
+@use '../../../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.bookings-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: $gutter-md;
+  padding: $gutter-sm 0;
+
+  @include lg {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+.bookings-hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-xs;
+
+  @include lg {
+    grid-column: span 6;
+  }
+}
+
+.bookings-hero__title {
+  margin: 0;
+}
+
+.bookings-hero__media {
+  display: flex;
+  justify-content: center;
+
+  @include lg {
+    grid-column: span 4;
+  }
+}
+
+.bookings-hero__image {
+  width: 100%;
+  max-width: 20rem;
+  height: 8rem;
+  object-fit: cover;
+  border-radius: $radius-lg;
+  mix-blend-mode: multiply;
+}
+
+.bookings-hero__mode {
+  display: flex;
+  justify-content: flex-start;
+
+  @include lg {
+    grid-column: span 2;
+    justify-content: flex-end;
+  }
+}
+
+.booking-mode {
+  display: inline-flex;
+  align-items: center;
+  padding: $gutter-xs;
+  border-radius: $radius-full;
+  background: $light-surface-container-lowest;
+  box-shadow: $shadow-sm;
+}
+
+.booking-mode__btn {
+  padding: $gutter-xs $gutter-md;
+  border-radius: $radius-full;
+  color: $light-on-surface-variant;
+  @include state-transition;
+
+  &:hover {
+    background: $light-surface-container-low;
+  }
+}
+
+.booking-mode__btn--active {
+  background: $light-primary;
+  color: $light-on-primary;
+
+  &:hover {
+    background: $light-primary;
+    color: $light-on-primary;
+  }
+}
+
+.search-card {
+  gap: $gutter-md;
+}
+
+.search-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-md;
+}
+
+.search-toolbar__group {
+  display: flex;
+  align-items: center;
+  gap: $gutter-lg;
+}
+
+.trip-option {
+  display: inline-flex;
+  align-items: center;
+  gap: $gutter-xs;
+  color: $light-on-surface-variant;
+
+  &:hover {
+    color: $light-on-surface;
+  }
+}
+
+.trip-option--active {
+  color: $light-primary;
+
+  &:hover {
+    color: $light-primary;
+  }
+}
+
+.trip-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: $gutter-xs;
+  color: $light-on-surface;
+}
+
+.trip-meta__icon {
+  color: $light-on-surface-variant;
+}
+
+.search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: $gutter-md;
+  padding-top: $gutter-sm;
+
+  @include md {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+.route-fields,
+.date-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: $gutter-sm;
+
+  @include sm {
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+  }
+
+  @include md {
+    grid-column: span 5;
+  }
+}
+
+.route-field,
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-xs;
+
+  @include sm {
+    grid-column: span 5;
+  }
+}
+
+.swap-wrap,
+.date-arrow {
+  display: flex;
+  justify-content: center;
+  padding-top: $gutter-md;
+
+  @include sm {
+    grid-column: span 1;
+  }
+}
+
+.date-arrow {
+  color: $light-on-surface-variant;
+}
+
+.swap-btn {
+  color: $light-on-surface-variant;
+
+  &:hover {
+    color: $light-primary;
+  }
+}
+
+.date-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.date-icon {
+  position: absolute;
+  right: $gutter-sm;
+  color: $light-on-surface-variant;
+  pointer-events: none;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.search-submit-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: $gutter-md;
+
+  @include md {
+    grid-column: span 2;
+  }
+}
+
+.search-submit {
+  width: 100%;
+
+  @include md {
+    width: auto;
+  }
+}
+
+.category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $gutter-sm;
+
+  .pill-tab {
+    display: inline-block;
+    text-align: center;
+  }
+}
+
+.flight-card {
+  gap: $gutter-md;
+}
+
+.flight-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: $gutter-md;
+
+  @include sm {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+.flight-airline {
+  display: flex;
+  align-items: center;
+  gap: $gutter-sm;
+
+  @include sm {
+    grid-column: span 2;
+  }
+}
+
+.flight-time {
+  @include sm {
+    grid-column: span 2;
+  }
+}
+
+.flight-duration {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $gutter-xs;
+
+  @include sm {
+    grid-column: span 3;
+  }
+}
+
+.flight-duration__line {
+  display: flex;
+  align-items: center;
+  gap: $gutter-xs;
+  width: 100%;
+}
+
+.flight-duration__dot {
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid $light-primary;
+  border-radius: $radius-full;
+}
+
+.flight-duration__dash {
+  flex: 1 1 0%;
+  border-bottom: 1px dashed $light-outline-variant;
+}
+
+.flight-book {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-sm;
+
+  @include sm {
+    grid-column: span 3;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}
+
+.itinerary-preview-card {
+  gap: $gutter-lg;
+}
+
+.itinerary-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-lg;
+  margin-left: $gutter-sm;
+  padding-left: $gutter-lg;
+  border-left: 2px solid $light-primary-container;
+}
+
+.timeline-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-xs;
+}
+
+.timeline-marker {
+  position: absolute;
+  top: 0;
+  left: -1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: $radius-full;
+  background: $light-primary;
+  color: $light-on-primary;
+}
+
+.timeline-detail {
+  display: flex;
+  align-items: center;
+  gap: $gutter-xs;
+  color: $light-on-surface-variant;
+}

@@ -1,0 +1,123 @@
+<app-shell activeNav="settings" searchLabel="Search settings">
+  <app-page-header eyebrow="System & Security Configuration" title="SETTINGS">
+    <button type="button" class="btn btn--ink btn--gap-xs" (click)="saveSettings()">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+      <span class="text-label-lg">{{ saveLabel() }}</span>
+    </button>
+  </app-page-header>
+
+  <main class="workspace-grid">
+    <div class="workspace-main">
+      <section class="surface-card surface-card--pad-xl workspace-card">
+        <header class="card-header">
+          <h2 class="section-title">AUTHENTICATION &amp; ROLES</h2>
+          <span class="chip chip--secondary">JWT + OAuth2</span>
+        </header>
+
+        <div class="settings-form-grid">
+          <label class="field">
+            <span class="field-label">JWT token expiry</span>
+            <select class="input select">
+              <option>15 minutes (Recommended)</option>
+              <option>1 hour</option>
+              <option>4 hours</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Default new user role</span>
+            <select class="input select">
+              <option>Traveler (Least Privilege)</option>
+              <option>Admin (Requires Approval)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-row toggle-row--wide">
+            <div>
+              <p class="text-title-md text-light-on-surface">Admin-only microservice API access</p>
+              <p class="text-label-sm text-light-on-surface-variant">
+                Blocks non-admin JWT claims from dashboard and internal endpoints
+              </p>
+            </div>
+            <input type="checkbox" checked class="checkbox" />
+          </label>
+
+          <label class="toggle-row toggle-row--wide">
+            <div>
+              <p class="text-title-md text-light-on-surface">Enforce least-privilege admin scopes</p>
+              <p class="text-label-sm text-light-on-surface-variant">
+                Separates user, travel, and payment gateway write permissions
+              </p>
+            </div>
+            <input type="checkbox" checked class="checkbox" />
+          </label>
+        </div>
+      </section>
+
+      <section class="surface-card surface-card--pad-xl workspace-card">
+        <header class="card-header">
+          <h2 class="section-title">PAYMENT SANDBOX KEYS</h2>
+          <span class="text-label-md text-light-primary">Sandbox Mode Active</span>
+        </header>
+
+        <div class="settings-form-grid">
+          <label class="field">
+            <span class="field-label">Stripe Publishable Key</span>
+            <input
+              type="text"
+              [value]="'pk_test_51N...triprise'"
+              class="input input--mono"
+            />
+          </label>
+
+          <label class="field">
+            <span class="field-label">PayPal Sandbox Client ID</span>
+            <input
+              type="text"
+              [value]="'sb-triprise@business.example'"
+              class="input input--mono"
+            />
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <aside class="workspace-aside">
+      <article class="surface-card cascade-card">
+        <header class="card-header">
+          <h2 class="section-title">DATABASE CASCADE</h2>
+          <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">
+            hub
+          </span>
+        </header>
+
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <div>
+              <p class="text-label-lg text-charcoal-ink">PostgreSQL Cascade</p>
+              <p class="text-label-sm text-light-on-surface-variant">ON DELETE / UPDATE CASCADE</p>
+            </div>
+            <input type="checkbox" checked class="checkbox" />
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <p class="text-label-lg text-charcoal-ink">Neo4j Graph Sync</p>
+              <p class="text-label-sm text-light-on-surface-variant">Detach &amp; delete linked nodes</p>
+            </div>
+            <input type="checkbox" checked class="checkbox" />
+          </label>
+        </div>
+
+        <footer class="cascade-footer">
+          <span class="text-label-md text-light-on-surface-variant">Sandbox environment</span>
+          <button type="button" class="btn btn--danger-soft">
+            <span class="text-label-md">Reset data</span>
+          </button>
+        </footer>
+      </article>
+    </aside>
+  </main>
+</app-shell>

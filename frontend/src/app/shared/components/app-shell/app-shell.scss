@@ -1,0 +1,30 @@
+@use '../../../../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.app-shell {
+  min-height: 100vh;
+  padding: $gutter-md;
+  background: linear-gradient(to bottom, $light-secondary-container, $light-surface 50%, $light-surface);
+}
+
+.app-shell__frame {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-lg;
+  margin: 0 auto;
+  padding: $gutter-lg;
+  border-radius: $radius-xl;
+  background: $light-surface;
+  box-shadow: $shadow-sm;
+
+  @include lg {
+    padding: $gutter-xl;
+  }
+}
+
+.app-shell__frame--gap-xl {
+  gap: $gutter-xl;
+}
