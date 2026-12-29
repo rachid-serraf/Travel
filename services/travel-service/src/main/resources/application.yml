@@ -21,6 +21,16 @@ spring:
     authentication:
       username: ${NEO4J_USERNAME:neo4j}
       password: ${NEO4J_PASSWORD:change-me}
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+security:
+  jwt:
+    issuer: ${JWT_ISSUER:travel-auth}
+    jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+  public-paths:
+    - /actuator/health
+    - /actuator/health/**
+    - /error
 management:
   endpoints:
     web:

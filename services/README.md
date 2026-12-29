@@ -1,16 +1,32 @@
 # Travel service skeletons
 
-This Gradle multi-project contains five Spring Boot module skeletons using Java 21, Spock test dependencies, and Google Jib. Implementations are intentionally omitted.
+This Gradle multi-project contains the Spring Boot services using Java 21, Spock test dependencies, and Google Jib. Authentication and role-based authorization are implemented across the platform.
 
-| Module | Port | Skeleton contents |
+| Module | Port | Contents |
 | --- | ---: | --- |
-| `api-gateway` | 8080 | Boot app, Gateway dependency and route configuration, empty controller/service |
-| `auth-service` | 8081 | `AuthUser` entity with `Role`, empty controller/service/repository |
-| `user-service` | 8082 | `User` entity, empty controller/service/repository |
-| `travel-service` | 8083 | `Travel` entity, empty controller/service/repository |
-| `payment-service` | 8084 | `PaymentMethod` entity and provider enum, empty controller/service/repository |
+| `common-security` | - | Shared JWT resource-server rules, `Role` hierarchy, and ownership helpers |
+| `api-gateway` | 8080 | Single entry point, JWT verification, routes, CORS |
+| `auth-service` | 8081 | Credentials, BCrypt, first admin bootstrap, login/refresh/logout, JWKS |
+| `user-service` | 8082 | User profiles keyed by the ID created in auth-service |
+| `travel-service` | 8083 | Travel entity with `managerId` ownership field |
+| `payment-service` | 8084 | Payment method entity with `userId` ownership field |
 
-Repositories are empty marker interfaces; no CRUD operations are implemented. Controllers and services are empty. JWT authentication, account management, Neo4j synchronization, and Stripe/PayPal calls have not been implemented.
+## Authentication and authorization
+
+- Passwords are hashed with BCrypt. `auth-service` signs RS256 access tokens for 15 minutes with `sub` (user ID), `role`, `iss`, and `exp`, plus rotating refresh tokens stored hashed.
+- Endpoints: `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, and `GET /.well-known/jwks.json`.
+- The first admin is created at startup from `FIRST_ADMIN_USERNAME` and `FIRST_ADMIN_PASSWORD` (in production, injected from Vault `secret/travel/first-admin`).
+- The gateway and every microservice validate the Bearer JWT again with `spring-boot-starter-oauth2-resource-server`.
+- Phase 1 allows public access only to login, refresh, logout, JWKS, and health endpoints. Every other API requires `ADMIN`; the shared `RoleHierarchy` is `ADMIN > MANAGER > TRAVELER`.
+- Ownership helpers in `common-security` (`SecurityUtils`) enforce `travel.managerId` / `resource.userId` against the JWT `sub` for Phase 2.
+- JWT signing keys come from Vault (`JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY`). When no key is configured locally, auth-service generates an ephemeral RSA key pair for development.
+- Creating a user in `user-service` asks `auth-service` for credentials and the ID, then saves the profile; a failed save rolls back the credentials. Deleting a user disables credentials and revokes refresh tokens before deleting the profile.
+
+See [docs/AUTHENTICATION.md](../docs/AUTHENTICATION.md) for the full authentication architecture, JWKS/key-rotation flow, and refresh-token lifecycle.
+
+### Package layout
+
+Services use package-by-layer packages under each service base package (`com.travel.<service>`): `controller`, `service`, `repository`, `model`, `dto`, `config`, and `security`/`error`/`client` where relevant. The `*Application` class stays at the service package root so component scanning covers all layers.
 
 ## Environment and build tasks
 
