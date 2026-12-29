@@ -130,13 +130,13 @@ yarn-error.log
 .history/*
 
 # Miscellaneous
-/.angular/cache
+frontend/.angular/
 .sass-cache/
-/connect.lock
-/coverage
-/libpeerconnection.log
+frontend/connect.lock
+frontend/coverage
+frontend/libpeerconnection.log
 testem.log
-/typings
+frontend/typings
 __screenshots__/
 
 # System files

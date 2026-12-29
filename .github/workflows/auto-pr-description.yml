@@ -29,7 +29,7 @@ jobs:
         run: npm install --global @github/copilot
       - name: Generate PR description
         id: ai
-        uses: actions/ai-inference@v1
+        uses: actions/ai-inference@v3
         with:
           prompt-file: ${{ runner.temp }}/pr-prompt.txt
           model: auto
