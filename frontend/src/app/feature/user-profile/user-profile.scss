@@ -1,0 +1,131 @@
+@use '../../../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.profile-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-lg;
+  padding: $gutter-lg;
+  border-radius: $radius-lg;
+  background: $light-surface-container-lowest;
+  box-shadow: $shadow-sm;
+
+  @include lg {
+    padding: $gutter-xl;
+  }
+}
+
+.profile-hero__identity {
+  display: flex;
+  align-items: center;
+  gap: $gutter-lg;
+}
+
+.profile-hero__avatar {
+  width: 5rem;
+  height: 5rem;
+  border-radius: $radius-full;
+  object-fit: cover;
+  box-shadow: $shadow-sm;
+}
+
+.profile-hero__info {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-xs;
+}
+
+.profile-hero__name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $gutter-sm;
+}
+
+.profile-hero__actions {
+  display: flex;
+  align-items: center;
+  gap: $gutter-sm;
+}
+
+.workspace-card {
+  gap: $gutter-lg;
+}
+
+.profile-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $gutter-md;
+
+  @include sm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.payment-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-md;
+}
+
+.payment-list {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-sm;
+}
+
+.payment-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-md;
+  padding: $gutter-md;
+  border-radius: $radius-default;
+  background: $light-surface-container-low;
+}
+
+.payment-item__main {
+  display: flex;
+  align-items: center;
+  gap: $gutter-md;
+}
+
+.payment-item__actions {
+  display: flex;
+  align-items: center;
+  gap: $gutter-sm;
+}
+
+.travel-history-card {
+  gap: $gutter-lg;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-md;
+}
+
+.info-box {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-xs;
+  padding: $gutter-md;
+  border-radius: $radius-default;
+  background: $light-surface-container-low;
+}
+
+.history-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: $gutter-sm;
+}

@@ -1,0 +1,89 @@
+@use '../../../../styles/tokens' as *;
+
+.top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-md;
+}
+
+.top-nav__brand {
+  display: flex;
+  align-items: center;
+  gap: $gutter-sm;
+  border-radius: $radius-default;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px $light-primary;
+  }
+}
+
+.top-nav__nav {
+  display: flex;
+  align-items: center;
+  gap: $gutter-xs;
+  padding: $gutter-xs;
+  border-radius: $radius-full;
+  background: $light-surface-container-lowest;
+  box-shadow: $shadow-sm;
+}
+
+.top-nav__link {
+  padding: $gutter-xs $gutter-md;
+  border-radius: $radius-full;
+  color: $light-on-surface-variant;
+  @include state-transition;
+
+  &:hover {
+    background: $light-surface-container-low;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px $light-primary;
+  }
+}
+
+.top-nav__link--active {
+  background: $charcoal-ink;
+  color: $light-on-primary;
+
+  &:hover {
+    background: $charcoal-ink;
+  }
+}
+
+.top-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: $gutter-sm;
+}
+
+.top-nav__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.top-nav__search-icon {
+  position: absolute;
+  left: $gutter-md;
+  color: $light-on-surface-variant;
+  pointer-events: none;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.top-nav__search-input {
+  width: 11rem;
+
+  @include lg {
+    width: 13rem;
+  }
+}
+
+.top-nav__icon-btn {
+  padding: 0;
+}

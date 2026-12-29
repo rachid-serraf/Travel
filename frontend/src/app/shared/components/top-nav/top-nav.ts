@@ -1,0 +1,31 @@
+import { Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { BrandLogoComponent } from '../brand-logo/brand-logo';
+
+export type NavKey = 'dashboard' | 'planner' | 'itinerary' | 'bookings' | 'settings';
+
+interface NavItem {
+  key: NavKey;
+  label: string;
+  route: string;
+}
+
+@Component({
+  selector: 'app-top-nav',
+  imports: [RouterLink, BrandLogoComponent],
+  templateUrl: './top-nav.html',
+  styleUrl: './top-nav.scss',
+})
+export class TopNavComponent {
+  readonly activeNav = input<NavKey | null>(null);
+  readonly searchLabel = input('Search');
+  readonly profileActive = input(false);
+
+  readonly navItems: readonly NavItem[] = [
+    { key: 'dashboard', label: 'Dashboard', route: '/dashboard' },
+    { key: 'planner', label: 'Planner', route: '/planner' },
+    { key: 'itinerary', label: 'Itinerary', route: '/itinerary' },
+    { key: 'bookings', label: 'Bookings', route: '/bookings' },
+    { key: 'settings', label: 'Settings', route: '/settings' },
+  ];
+}

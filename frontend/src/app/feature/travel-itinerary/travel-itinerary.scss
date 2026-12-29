@@ -1,0 +1,109 @@
+@use '../../../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.trip-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-lg;
+  padding: $gutter-lg;
+  border-radius: $radius-lg;
+  background: $light-surface-container-lowest;
+  box-shadow: $shadow-sm;
+
+  @include lg {
+    padding: $gutter-xl;
+  }
+}
+
+.trip-summary__copy {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-xs;
+}
+
+.trip-summary__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $gutter-sm;
+}
+
+.trip-summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $gutter-sm;
+}
+
+.day-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $gutter-sm;
+
+  .pill-tab {
+    display: inline-block;
+    text-align: center;
+  }
+}
+
+.day-card {
+  gap: $gutter-md;
+}
+
+.day-events {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-sm;
+}
+
+.schedule-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-md;
+  padding: $gutter-md;
+  border-radius: $radius-default;
+  background: $light-surface-container-low;
+}
+
+.schedule-item__main {
+  display: flex;
+  align-items: center;
+  gap: $gutter-md;
+}
+
+.side-card {
+  gap: $gutter-md;
+}
+
+.info-box {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-xs;
+  padding: $gutter-md;
+  border-radius: $radius-default;
+  background: $light-surface-container-low;
+}
+
+.info-box__conf {
+  padding-top: $gutter-xs;
+}
+
+.sidebar-list {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-sm;
+}
+
+.payment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

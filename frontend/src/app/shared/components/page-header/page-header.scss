@@ -1,0 +1,27 @@
+@use '../../../../styles/tokens' as *;
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $gutter-md;
+  padding-top: $gutter-xs;
+}
+
+.page-header__titles {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-xs;
+}
+
+.page-header__title {
+  margin: 0;
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $gutter-sm;
+}

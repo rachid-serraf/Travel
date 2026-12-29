@@ -1,0 +1,240 @@
+$sky-steel: #7096c2;
+$charcoal-ink: #1e1f22;
+
+$light-primary: #3a618a;
+$light-on-primary: #ffffff;
+$light-primary-container: #7096c2;
+$light-on-primary-container: #002e50;
+$light-secondary: #525f71;
+$light-on-secondary: #ffffff;
+$light-secondary-container: #d5e4f9;
+$light-on-secondary-container: #586577;
+$light-tertiary: #7d5717;
+$light-on-tertiary: #ffffff;
+$light-tertiary-container: #b88b47;
+$light-on-tertiary-container: #3e2700;
+$light-error: #ba1a1a;
+$light-on-error: #ffffff;
+$light-error-container: #ffdad6;
+$light-on-error-container: #93000a;
+$light-background: #f9f9fd;
+$light-on-background: #1a1c1f;
+$light-surface: #f9f9fd;
+$light-surface-dim: #dadadd;
+$light-surface-bright: #f9f9fd;
+$light-surface-container-lowest: #ffffff;
+$light-surface-container-low: #f4f3f7;
+$light-surface-container: #eeedf1;
+$light-surface-container-high: #e8e8ec;
+$light-surface-container-highest: #e2e2e6;
+$light-on-surface: #1a1c1f;
+$light-surface-variant: #dfe3eb;
+$light-on-surface-variant: #42474e;
+$light-outline: #73777f;
+$light-outline-variant: #c2c7cf;
+$light-inverse-surface: #2f3033;
+$light-inverse-on-surface: #f1f0f4;
+$light-inverse-primary: #a3caf8;
+$light-shadow: #000000;
+$light-scrim: #000000;
+
+$radius-sm: 6px;
+$radius-default: 12px;
+$radius-md: 12px;
+$radius-lg: 16px;
+$radius-xl: 24px;
+$radius-full: 9999px;
+
+$gutter-xs: 4px;
+$gutter-sm: 8px;
+$gutter-md: 16px;
+$gutter-lg: 24px;
+$gutter-xl: 32px;
+$section: 48px;
+$page-margin: 24px;
+
+$font-display: 'Mulish', sans-serif;
+$font-headline: 'Mulish', sans-serif;
+$font-title: 'Instrument Sans', sans-serif;
+$font-body: 'Instrument Sans', sans-serif;
+$font-label: 'Instrument Sans', sans-serif;
+$font-mono: 'Spline Sans Mono', monospace;
+
+$shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+$shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+$duration-state-change: 120ms;
+$ease-state-change: ease-out;
+$duration-surface-enter: 240ms;
+$ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+$duration-surface-exit: 160ms;
+$ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+
+@mixin sm {
+  @media (min-width: 640px) {
+    @content;
+  }
+}
+
+@mixin md {
+  @media (min-width: 768px) {
+    @content;
+  }
+}
+
+@mixin lg {
+  @media (min-width: 1024px) {
+    @content;
+  }
+}
+
+@mixin type-display-lg {
+  font-family: $font-display;
+  font-size: 40px;
+  line-height: 46px;
+  letter-spacing: 0.4px;
+  font-weight: 400;
+}
+
+@mixin type-display-lg-mobile {
+  font-family: $font-display;
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: 0.25px;
+  font-weight: 400;
+}
+
+@mixin type-headline-lg {
+  font-family: $font-headline;
+  font-size: 34px;
+  line-height: 40px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+}
+
+@mixin type-headline-lg-mobile {
+  font-family: $font-headline;
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: 0.15px;
+  font-weight: 500;
+}
+
+@mixin type-headline-md {
+  font-family: $font-headline;
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+@mixin type-title-lg {
+  font-family: $font-title;
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: 0.2px;
+  font-weight: 600;
+}
+
+@mixin type-title-md {
+  font-family: $font-title;
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+@mixin type-body-lg {
+  font-family: $font-body;
+  font-size: 15px;
+  line-height: 22px;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+@mixin type-body-md {
+  font-family: $font-body;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+@mixin type-label-lg {
+  font-family: $font-label;
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0.1px;
+  font-weight: 500;
+}
+
+@mixin type-label-md {
+  font-family: $font-label;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+}
+
+@mixin type-label-sm {
+  font-family: $font-label;
+  font-size: 12px;
+  line-height: 14px;
+  letter-spacing: 0.3px;
+  font-weight: 500;
+}
+
+@mixin type-mono-md {
+  font-family: $font-mono;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+
+@mixin type-mono-sm {
+  font-family: $font-mono;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+@mixin state-transition {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-duration: $duration-state-change;
+  transition-timing-function: $ease-state-change;
+}
+
+@mixin surface-card($padding: $gutter-lg) {
+  border-radius: $radius-lg;
+  background: $light-surface-container-lowest;
+  box-shadow: $shadow-sm;
+  padding: $padding;
+}
+
+@mixin input-base {
+  width: 100%;
+  border-radius: $radius-md;
+  background: $light-surface-container-low;
+  border: 1px solid transparent;
+  color: $light-on-surface;
+  font-family: $font-body;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+  padding: $gutter-sm $gutter-md;
+
+  &::placeholder {
+    color: $light-on-surface-variant;
+    opacity: 1;
+  }
+
+  &:focus {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    border-color: $light-primary;
+    box-shadow: 0 0 0 1px $light-primary;
+  }
+}

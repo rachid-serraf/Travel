@@ -1,0 +1,258 @@
+<app-shell activeNav="bookings" searchLabel="Search bookings">
+  <section class="bookings-hero">
+    <div class="bookings-hero__copy">
+      <span class="text-label-md text-light-on-surface-variant">Monday, 12 March, 2026</span>
+      <h1 class="bookings-hero__title text-display-responsive text-charcoal-ink uppercase tracking-wide">
+        RESERVE YOUR JOURNEY
+      </h1>
+    </div>
+
+    <div class="bookings-hero__media">
+      <img
+        src="images/hero_airplane.jpg"
+        alt="Commercial passenger aircraft ascending against a clear sky"
+        class="bookings-hero__image"
+      />
+    </div>
+
+    <div class="bookings-hero__mode">
+      <div role="group" aria-label="Booking mode" class="booking-mode">
+        <button
+          type="button"
+          id="mode-ai"
+          [attr.aria-pressed]="bookingMode() === 'ai'"
+          class="booking-mode__btn"
+          [class.booking-mode__btn--active]="bookingMode() === 'ai'"
+          (click)="setBookingMode('ai')"
+        >
+          <span class="text-label-md">AI Assist</span>
+        </button>
+        <button
+          type="button"
+          id="mode-manual"
+          [attr.aria-pressed]="bookingMode() === 'manual'"
+          class="booking-mode__btn"
+          [class.booking-mode__btn--active]="bookingMode() === 'manual'"
+          (click)="setBookingMode('manual')"
+        >
+          <span class="text-label-md">Manual</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Flight search" class="surface-card search-card">
+    <div class="search-toolbar">
+      <div class="search-toolbar__group">
+        <button
+          type="button"
+          id="trip-round"
+          [attr.aria-pressed]="tripType() === 'round'"
+          class="trip-option"
+          [class.trip-option--active]="tripType() === 'round'"
+          (click)="setTripType('round')"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">sync_alt</span>
+          <span class="text-label-lg">Round trip</span>
+        </button>
+        <button
+          type="button"
+          id="trip-oneway"
+          [attr.aria-pressed]="tripType() === 'oneway'"
+          class="trip-option"
+          [class.trip-option--active]="tripType() === 'oneway'"
+          (click)="setTripType('oneway')"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          <span class="text-label-lg">One-way trip</span>
+        </button>
+      </div>
+
+      <div class="search-toolbar__group">
+        <button type="button" class="trip-meta">
+          <span class="material-symbols-outlined text-title-md trip-meta__icon" aria-hidden="true">
+            person
+          </span>
+          <span class="text-label-lg">1 Adult</span>
+          <span class="material-symbols-outlined text-title-md trip-meta__icon" aria-hidden="true">
+            expand_more
+          </span>
+        </button>
+        <button type="button" class="trip-meta">
+          <span class="material-symbols-outlined text-title-md trip-meta__icon" aria-hidden="true">
+            airline_seat_recline_normal
+          </span>
+          <span class="text-label-lg">Economy</span>
+          <span class="material-symbols-outlined text-title-md trip-meta__icon" aria-hidden="true">
+            expand_more
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-form">
+      <div class="route-fields">
+        <label class="route-field">
+          <span class="field-label">From</span>
+          <input type="text" [value]="'Paris (PAR)'" class="input input--py-xs input--title" />
+        </label>
+
+        <div class="swap-wrap">
+          <button type="button" aria-label="Swap origin and destination" class="swap-btn">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">swap_horiz</span>
+          </button>
+        </div>
+
+        <label class="route-field">
+          <span class="field-label">To</span>
+          <input type="text" [value]="'Zurich (ZRH)'" class="input input--py-xs input--title" />
+        </label>
+      </div>
+
+      <div class="date-fields">
+        <label class="date-field">
+          <span class="field-label">On</span>
+          <span class="date-input-wrap">
+            <input type="text" [value]="'March 24, 2026'" class="input input--date-icon" />
+            <span class="material-symbols-outlined date-icon" aria-hidden="true">calendar_today</span>
+          </span>
+        </label>
+
+        <div class="date-arrow">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_forward</span>
+        </div>
+
+        <label class="date-field">
+          <span class="field-label">End</span>
+          <span class="date-input-wrap">
+            <input type="text" [value]="'March 28, 2026'" class="input input--date-icon" />
+            <span class="material-symbols-outlined date-icon" aria-hidden="true">calendar_today</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="search-submit-wrap">
+        <button type="button" class="btn btn--primary btn--primary-xl search-submit">
+          <span class="text-label-lg">Search</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="category-tabs" role="tablist" aria-label="Travel categories">
+    @for (category of categories; track category.key) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'tab-' + category.key"
+        [attr.aria-selected]="activeCategory() === category.key"
+        aria-controls="panel-flights"
+        [attr.tabindex]="activeCategory() === category.key ? 0 : -1"
+        class="pill-tab"
+        [class.pill-tab--ink]="activeCategory() === category.key"
+        [class.pill-tab--white]="activeCategory() !== category.key"
+        (click)="selectCategory(category.key)"
+      >
+        <span class="text-label-lg">{{ category.label }}</span>
+      </button>
+    }
+  </div>
+
+  <main class="workspace-grid">
+    <section
+      id="panel-flights"
+      role="tabpanel"
+      aria-labelledby="tab-flights"
+      class="workspace-main workspace-main--tight"
+    >
+      @for (flight of flights; track flight.airline) {
+        <article class="surface-card flight-card">
+          <header>
+            <span class="text-label-md text-light-on-surface uppercase tracking-wide">
+              WED, MARCH 24, 2026
+            </span>
+          </header>
+
+          <div class="flight-route">
+            <div class="flight-airline">
+              <div
+                class="icon-box"
+                [class.icon-box--error]="flight.tone === 'error'"
+                [class.icon-box--primary]="flight.tone === 'primary'"
+                [class.icon-box--tertiary]="flight.tone === 'tertiary'"
+              >
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">
+                  {{ flight.icon }}
+                </span>
+              </div>
+              <span class="text-label-md text-light-on-surface-variant">{{ flight.airline }}</span>
+            </div>
+
+            <div class="flight-time">
+              <p class="text-mono-md text-light-on-surface tabular-nums">
+                {{ flight.departureTime }}
+              </p>
+              <p class="text-label-sm text-light-on-surface-variant">{{ flight.from }}</p>
+            </div>
+
+            <div class="flight-duration">
+              <span class="text-label-sm text-light-on-surface-variant">{{ flight.duration }}</span>
+              <div class="flight-duration__line">
+                <span class="flight-duration__dot"></span>
+                <span class="flight-duration__dash"></span>
+                <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">
+                  flight
+                </span>
+              </div>
+              <span class="text-label-sm text-light-on-surface-variant">Non-stop</span>
+            </div>
+
+            <div class="flight-time">
+              <p class="text-mono-md text-light-on-surface tabular-nums">
+                {{ flight.arrivalTime }}
+              </p>
+              <p class="text-label-sm text-light-on-surface-variant">{{ flight.to }}</p>
+            </div>
+
+            <footer class="flight-book">
+              <p class="font-mono text-title-lg text-light-on-surface tabular-nums">
+                {{ flight.price }}
+              </p>
+              <button type="button" class="btn btn--ink-select" (click)="selectFlight(flight)">
+                <span class="text-label-lg">Select</span>
+              </button>
+            </footer>
+          </div>
+        </article>
+      }
+    </section>
+
+    <aside class="workspace-aside">
+      <article class="surface-card itinerary-preview-card">
+        <header class="card-header">
+          <h2 class="section-title">LIVE ITINERARY PREVIEW</h2>
+          <button type="button" aria-label="Itinerary options" class="icon-btn icon-btn--small">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">more_horiz</span>
+          </button>
+        </header>
+
+        <ol class="itinerary-timeline">
+          @for (item of itinerary(); track item.title) {
+            <li class="timeline-item">
+              <span class="timeline-marker">
+                <span class="material-symbols-outlined text-label-sm" aria-hidden="true">check</span>
+              </span>
+              <p class="text-label-lg text-charcoal-ink uppercase">{{ item.title }}</p>
+              <p class="timeline-detail text-label-md">
+                <span class="material-symbols-outlined text-label-lg text-light-primary" aria-hidden="true">
+                  {{ item.icon }}
+                </span>
+                <span>{{ item.detail }}</span>
+              </p>
+            </li>
+          }
+        </ol>
+      </article>
+    </aside>
+  </main>
+</app-shell>

@@ -1,0 +1,296 @@
+<app-shell activeNav="dashboard" searchLabel="Search records">
+  <app-page-header eyebrow="Admin Operations • JWT Verified" title="ADMIN MANAGEMENT">
+    <span class="chip chip--white">
+      <span class="material-symbols-outlined text-label-lg text-light-primary" aria-hidden="true">
+        hub
+      </span>
+      PostgreSQL + Neo4j Cascade Sync
+    </span>
+    <button type="button" class="btn btn--ink btn--gap-xs" (click)="openCreateModal()">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+      <span class="text-label-lg">{{ activeTabConfig().actionLabel }}</span>
+    </button>
+  </app-page-header>
+
+  <section aria-label="Platform metrics" class="metrics-grid">
+    @for (metric of metrics; track metric.label) {
+      <article class="surface-card metric-card">
+        <span class="text-label-md text-light-on-surface-variant">{{ metric.label }}</span>
+        <p class="text-headline-md text-charcoal-ink tabular-nums">{{ metric.value }}</p>
+        <span
+          class="text-label-sm"
+          [class.text-light-primary]="metric.tone === 'primary'"
+          [class.text-light-on-surface-variant]="metric.tone === 'muted'"
+        >
+          {{ metric.subtitle }}
+        </span>
+      </article>
+    }
+  </section>
+
+  <div class="entity-tabs">
+    <div role="tablist" aria-label="Manage entities" class="entity-tablist">
+      @for (tab of tabs; track tab.key) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'tab-' + tab.key"
+          [attr.aria-selected]="activeTab() === tab.key"
+          [attr.aria-controls]="'panel-' + tab.key"
+          [attr.tabindex]="activeTab() === tab.key ? 0 : -1"
+          [attr.data-action-label]="tab.actionLabel"
+          class="pill-tab"
+          [class.pill-tab--ink]="activeTab() === tab.key"
+          [class.pill-tab--clear]="activeTab() !== tab.key"
+          (click)="selectTab(tab.key)"
+        >
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">{{ tab.icon }}</span>
+          <span class="text-label-lg">{{ tab.label }}</span>
+        </button>
+      }
+    </div>
+
+    <section
+      id="panel-users"
+      role="tabpanel"
+      aria-labelledby="tab-users"
+      tabindex="0"
+      [hidden]="activeTab() !== 'users'"
+    >
+      <div class="data-table-wrap">
+        <table class="data-table">
+            <caption>users table</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span class="text-label-md text-light-on-surface-variant uppercase">User</span>
+              </th>
+              <th scope="col">
+                <span class="text-label-md text-light-on-surface-variant uppercase">Role</span>
+              </th>
+              <th scope="col">
+                <span class="text-label-md text-light-on-surface-variant uppercase">
+                  Linked Travels
+                </span>
+              </th>
+              <th scope="col">
+                <span class="text-label-md text-light-on-surface-variant uppercase">
+                  Payment Methods
+                </span>
+              </th>
+              <th scope="col" class="data-table__cell--right">
+                <span class="text-label-md text-light-on-surface-variant uppercase">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users; track user.email) {
+              <tr>
+                <td>
+                  <p class="text-title-md text-light-on-surface">{{ user.name }}</p>
+                  <p class="text-label-sm text-light-on-surface-variant">{{ user.email }}</p>
+                </td>
+                <td>
+                  <span
+                    class="chip"
+                    [class.chip--primary]="user.role === 'Admin'"
+                    [class.chip--secondary]="user.role === 'Traveler'"
+                  >
+                    {{ user.role }}
+                  </span>
+                </td>
+                <td>
+                  <span class="text-mono-sm text-light-on-surface tabular-nums">{{ user.trips }}</span>
+                </td>
+                <td>
+                  <span class="text-body-md text-light-on-surface-variant">{{ user.payments }}</span>
+                </td>
+                <td class="data-table__cell--right">
+                  <div class="row-actions">
+                    <button type="button" class="btn btn--soft" (click)="openEdit('User', user.name)">
+                      <span class="text-label-md">Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--danger-soft"
+                      (click)="openDelete('User', user.name, user.cascade)"
+                    >
+                      <span class="text-label-md">Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section
+      id="panel-travels"
+      role="tabpanel"
+      aria-labelledby="tab-travels"
+      tabindex="0"
+      [hidden]="activeTab() !== 'travels'"
+    >
+      <div class="data-table-wrap">
+        <table class="data-table">
+            <caption>travel Destinations</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span class="text-label-md text-light-on-surface-variant uppercase">
+                  Destinations
+                </span>
+              </th>
+              <th scope="col">
+                <span class="text-label-md text-light-on-surface-variant uppercase">
+                  Dates &amp; Duration
+                </span>
+              </th>
+              <th scope="col">
+                <span class="text-label-md text-light-on-surface-variant uppercase">Activities</span>
+              </th>
+              <th scope="col">
+                <span class="text-label-md text-light-on-surface-variant uppercase">
+                  Accommodation &amp; Transport
+                </span>
+              </th>
+              <th scope="col" class="data-table__cell--right">
+                <span class="text-label-md text-light-on-surface-variant uppercase">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (travel of travels; track travel.route) {
+              <tr>
+                <td>
+                  <p class="text-title-md text-light-on-surface">{{ travel.route }}</p>
+                  <p class="text-label-sm text-light-on-surface-variant">{{ travel.traveler }}</p>
+                </td>
+                <td>
+                  <p class="text-mono-sm text-light-on-surface tabular-nums">{{ travel.dates }}</p>
+                  <p class="text-label-sm text-light-on-surface-variant">{{ travel.duration }}</p>
+                </td>
+                <td>
+                  <span class="text-body-md text-light-on-surface">{{ travel.activities }}</span>
+                </td>
+                <td>
+                  <p class="text-body-md text-light-on-surface">{{ travel.stay }}</p>
+                  <p class="text-label-sm text-light-on-surface-variant">{{ travel.transport }}</p>
+                </td>
+                <td class="data-table__cell--right">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="btn btn--soft"
+                      (click)="openEdit('Travel', travel.route)"
+                    >
+                      <span class="text-label-md">Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--danger-soft"
+                      (click)="openDelete('Travel', travel.route, travel.cascade)"
+                    >
+                      <span class="text-label-md">Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section
+      id="panel-payments"
+      role="tabpanel"
+      aria-labelledby="tab-payments"
+      tabindex="0"
+      [hidden]="activeTab() !== 'payments'"
+    >
+      <div class="gateway-grid">
+        @for (gateway of gateways; track gateway.name) {
+          <article class="surface-card gateway-card">
+            <header class="gateway-card__header">
+              <div class="gateway-card__identity">
+                <div
+                  class="icon-box"
+                  [class.icon-box--primary]="gateway.tone === 'primary'"
+                  [class.icon-box--secondary]="gateway.tone === 'secondary'"
+                >
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">
+                    {{ gateway.icon }}
+                  </span>
+                </div>
+                <div>
+                  <h2 class="card-title">{{ gateway.name }}</h2>
+                  <p class="text-mono-sm text-light-on-surface-variant">{{ gateway.key }}</p>
+                </div>
+              </div>
+              <span class="chip chip--secondary">Connected</span>
+            </header>
+
+            <p class="text-body-md text-light-on-surface-variant">{{ gateway.description }}</p>
+
+            <footer class="gateway-card__footer">
+              <a
+                [href]="gateway.docsUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="link-primary"
+              >
+                {{ gateway.docsLabel }}
+              </a>
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="btn btn--soft"
+                  (click)="openEdit('Payment Method', gateway.name)"
+                >
+                  <span class="text-label-md">Edit</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--danger-soft"
+                  (click)="openDelete('Payment Method', gateway.name, gateway.cascade)"
+                >
+                  <span class="text-label-md">Remove</span>
+                </button>
+              </div>
+            </footer>
+          </article>
+        }
+      </div>
+    </section>
+  </div>
+</app-shell>
+
+@if (modal(); as activeModal) {
+  <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="admin-modal__dialog">
+      <header class="admin-modal__header">
+        <h3 id="modal-title" class="card-title">{{ activeModal.title }}</h3>
+        <button type="button" aria-label="Close dialog" class="admin-modal__close" (click)="closeModal()">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <p class="text-body-md text-light-on-surface-variant">{{ activeModal.body }}</p>
+      <footer class="admin-modal__footer">
+        <button type="button" class="btn btn--modal-cancel" (click)="closeModal()">
+          <span class="text-label-lg">Cancel</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn--modal-confirm"
+          [class.btn--modal-confirm--destructive]="activeModal.destructive"
+          (click)="closeModal()"
+        >
+          <span class="text-label-lg">Confirm</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+}

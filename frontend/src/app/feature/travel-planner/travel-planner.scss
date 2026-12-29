@@ -1,0 +1,90 @@
+@use '../../../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.planner-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $gutter-md;
+
+  @include sm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.field--span-2 {
+  @include sm {
+    grid-column: span 2;
+  }
+}
+
+.activities {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-sm;
+  padding-top: $gutter-sm;
+}
+
+.activities__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.add-activity {
+  display: inline-flex;
+  align-items: center;
+  gap: $gutter-xs;
+  @include type-label-md;
+  color: $light-primary;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-sm;
+}
+
+.activity-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-md;
+  padding: $gutter-md;
+  border-radius: $radius-default;
+  background: $light-surface-container-low;
+}
+
+.remove-activity {
+  color: $light-on-surface-variant;
+
+  &:hover {
+    color: $light-error;
+  }
+}
+
+.template-card {
+  gap: $gutter-md;
+}
+
+.template-list {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-sm;
+}
+
+.template-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-sm;
+  padding: $gutter-md;
+  border-radius: $radius-default;
+  background: $light-surface-container-low;
+}

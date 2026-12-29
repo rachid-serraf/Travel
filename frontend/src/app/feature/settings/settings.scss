@@ -1,0 +1,51 @@
+@use '../../../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.workspace-card {
+  gap: $gutter-lg;
+}
+
+.settings-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $gutter-md;
+
+  @include sm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-sm;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-sm;
+  padding: $gutter-md;
+  border-radius: $radius-default;
+  background: $light-surface-container-low;
+  cursor: pointer;
+}
+
+.toggle-row--wide {
+  gap: $gutter-md;
+}
+
+.cascade-card {
+  gap: $gutter-md;
+}
+
+.cascade-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: $gutter-md;
+}

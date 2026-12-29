@@ -1,0 +1,152 @@
+<app-shell activeNav="planner" searchLabel="Search plans">
+  <app-page-header eyebrow="Multi-Stop Trip Builder" title="TRAVEL PLANNER">
+    <button type="button" class="btn btn--ink btn--gap-xs" (click)="createTravel()">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>
+      <span class="text-label-lg">{{ createLabel() }}</span>
+    </button>
+  </app-page-header>
+
+  <main class="workspace-grid">
+    <section class="surface-card surface-card--pad-xl workspace-main">
+      <header class="card-header">
+        <h2 class="section-title">TRIP SPECIFICATION</h2>
+        <span class="text-mono-sm text-light-primary">Syncs to PostgreSQL &amp; Neo4j</span>
+      </header>
+
+      <div class="planner-form-grid">
+        <label class="field">
+          <span class="field-label">Assigned traveler</span>
+          <select
+            class="input select"
+            [value]="assignedTraveler()"
+            (change)="setInput(assignedTraveler, $event)"
+          >
+            <option value="Elena Rostova">Elena Rostova</option>
+            <option value="Marcus Vance">Marcus Vance</option>
+            <option value="Sora Takahashi">Sora Takahashi</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Duration</span>
+          <input
+            type="text"
+            id="plan-duration"
+            readonly
+            class="input input--readonly"
+            [value]="duration()"
+          />
+        </label>
+
+        <label class="field field--span-2">
+          <span class="field-label">Destination(s)</span>
+          <input
+            type="text"
+            id="plan-destinations"
+            class="input"
+            [value]="destinations()"
+            (input)="setInput(destinations, $event)"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Start date</span>
+          <input
+            type="date"
+            class="input"
+            [value]="startDate()"
+            (input)="setInput(startDate, $event)"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field-label">End date</span>
+          <input
+            type="date"
+            class="input"
+            [value]="endDate()"
+            (input)="setInput(endDate, $event)"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Accommodation</span>
+          <input
+            type="text"
+            id="plan-stay"
+            class="input"
+            [value]="stay()"
+            (input)="setInput(stay, $event)"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Transportation</span>
+          <input
+            type="text"
+            id="plan-transport"
+            class="input"
+            [value]="transport()"
+            (input)="setInput(transport, $event)"
+          />
+        </label>
+      </div>
+
+      <div class="activities">
+        <div class="activities__header">
+          <span class="label-muted uppercase">Activities</span>
+          <button type="button" class="add-activity" (click)="addActivity()">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span>Add activity</span>
+          </button>
+        </div>
+
+        <div class="activity-list">
+          @for (activity of activities(); track $index) {
+            <div class="activity-item">
+              <div>
+                <p class="text-title-md text-light-on-surface">{{ activity.title }}</p>
+                <p class="text-label-sm text-light-on-surface-variant">{{ activity.schedule }}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Remove activity"
+                class="remove-activity"
+                (click)="removeActivity($index)"
+              >
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <aside class="workspace-aside">
+      <article class="surface-card template-card">
+        <header class="card-header">
+          <h2 class="section-title">SAVED TEMPLATES</h2>
+          <span class="text-label-md text-light-on-surface-variant">3</span>
+        </header>
+
+        <div class="template-list">
+          @for (template of templates; track template.name) {
+            <div class="template-item">
+              <div>
+                <p class="text-label-lg text-charcoal-ink">{{ template.name }}</p>
+                <p class="text-mono-sm text-light-on-surface-variant">{{ template.summary }}</p>
+              </div>
+              <button
+                type="button"
+                class="btn btn--soft-white"
+                (click)="loadTemplate(template)"
+              >
+                <span class="text-label-md">Load</span>
+              </button>
+            </div>
+          }
+        </div>
+      </article>
+    </aside>
+  </main>
+</app-shell>

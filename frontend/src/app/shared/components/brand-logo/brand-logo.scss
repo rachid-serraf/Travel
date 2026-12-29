@@ -1,0 +1,26 @@
+@use '../../../../styles/tokens' as *;
+
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: $gutter-sm;
+}
+
+.brand-logo__mark {
+  flex-shrink: 0;
+  color: $charcoal-ink;
+}
+
+.brand-logo__text {
+  @include type-title-lg;
+  color: $charcoal-ink;
+  font-family: $font-headline;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.brand-logo__text--auth {
+  @include type-headline-md;
+  font-family: $font-headline;
+  letter-spacing: 0.05em;
+}

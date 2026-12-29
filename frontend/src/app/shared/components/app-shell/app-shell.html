@@ -1,0 +1,10 @@
+<div class="app-shell">
+  <div class="app-shell__frame" [class.app-shell__frame--gap-xl]="frameGap() === 'xl'">
+    <app-top-nav
+      [activeNav]="activeNav()"
+      [searchLabel]="searchLabel()"
+      [profileActive]="profileActive()"
+    />
+    <ng-content />
+  </div>
+</div>
