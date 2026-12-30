@@ -118,6 +118,8 @@ cd services
 
 ## Kubernetes deployment (k3s)
 
+Full deployment walkthrough (build/push, secrets, ingress, verification, troubleshooting): [DEPLOYMENT.md](DEPLOYMENT.md).
+
 Manifests live in `infra/k8s/`. `infra/ansible/deploy.yml` targets the `cloud` inventory group (`devops-lab`), replaces `travel/<service>:local` with `ghcr.io/rachid-serraf/travel-<service>:<image_tag>`, and waits for each rollout. If a rollout fails it runs `kubectl rollout undo` (only works when a previous revision exists).
 
 ### Build and push images
