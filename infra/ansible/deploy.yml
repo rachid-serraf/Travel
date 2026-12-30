@@ -25,9 +25,15 @@
       rescue:
         - name: Roll back the failed service
           ansible.builtin.command: >-
-            kubectl -n {{ app_namespace }} rollout undo deployment/{{ ansible_failed_result.item }}
+            kubectl -n {{ app_namespace }} rollout undo deployment/{{ item.item }}
+          loop: >-
+            {{ ansible_failed_result.results | default([])
+               | selectattr('failed', 'defined') | selectattr('failed') | list }}
           changed_when: true
 
         - name: Fail the build
           ansible.builtin.fail:
-            msg: "Rollout of {{ ansible_failed_result.item }} failed and was rolled back"
+            msg: >-
+              Rollout of {{ ansible_failed_result.results | default([])
+              | selectattr('failed', 'defined') | selectattr('failed')
+              | map(attribute='item') | join(', ') }} failed and was rolled back
