@@ -1,5 +1,6 @@
-[cloud]
-oracle-cloud ansible_host=<host> ansible_user=<server user> ansible_ssh_private_key_file=<ssh key>
-
 [k8s]
 k3s-worker ansible_host=127.0.0.1 ansible_port=2222 ansible_user=worker ansible_ssh_private_key_file=~/.ssh/k3s-worker.key ansible_ssh_common_args="-o StrictHostKeyChecking=accept-new"
+
+# Required only when joining the worker to an existing k3s server:
+# k3s_url=https://<server-host>:6443
+# k3s_token=<server-node-token>
