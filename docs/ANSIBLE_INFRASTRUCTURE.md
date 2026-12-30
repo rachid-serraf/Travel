@@ -109,11 +109,23 @@ ansible-playbook -i inventory.ini retire-host-worker.yml -K
 
 This stops/disables `k3s-agent` on the local host, runs `/usr/local/bin/k3s-agent-uninstall.sh` if present, and leaves local Tailscale running unless `-e retire_host_tailscale_down=true` is passed. `-K` is needed because local `sudo` requires your password.
 
+### 6. Deploy services to k3s
+
+`deploy.yml` runs against the `cloud` inventory group (`devops-lab`) and calls `kubectl` there. It applies the manifests in `infra/k8s/`, swaps the image tag, waits for each rollout, and attempts a rollback on failure.
+
+```bash
+ansible-playbook -i inventory.ini deploy.yml \
+  -e '{"image_tag":"v1","services":["user-service","frontend"]}'
+```
+
+Images must be pushed to GHCR and include `linux/amd64` for `k3s-worker`. Full build, push, verification, and troubleshooting commands are in [RUN_COMMANDS.md](RUN_COMMANDS.md#kubernetes-deployment-k3s).
+
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `provision-worker.yml` | Creates the VirtualBox worker VM, autoinstalls Ubuntu, installs Tailscale, logs in interactively, and optionally joins k3s. |
+| `deploy.yml` | Applies `infra/k8s/*.yaml` to k3s on the `cloud` host, waits for rollouts, and rolls back on failure. |
 | `retire-host-worker.yml` | Removes `k3s-agent` from the local host. |
 | `tasks/tailscale.yml` | Tailscale repository/package install and optional interactive login. |
 | `tasks/k3s-agent.yml` | Worker join logic: swap off, k3s agent install, service active wait. |
