@@ -30,6 +30,7 @@
             {{ ansible_failed_result.results | default([])
                | selectattr('failed', 'defined') | selectattr('failed') | list }}
           changed_when: true
+          failed_when: false
 
         - name: Fail the build
           ansible.builtin.fail:
