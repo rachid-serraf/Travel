@@ -22,12 +22,17 @@ public class AuthServiceClient {
 
     public CredentialsResponse createCredentials(String username, String password, Role role,
             String authorizationHeader) {
+        return createCredentials(username, password, role, null, authorizationHeader);
+    }
+
+    public CredentialsResponse createCredentials(String username, String password, Role role, String email,
+            String authorizationHeader) {
         try {
             return restClient.post()
                     .uri("/api/internal/credentials")
                     .contentType(MediaType.APPLICATION_JSON)
                     .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
-                    .body(new CreateCredentialsCommand(username, password, role))
+                    .body(new CreateCredentialsCommand(username, password, role, email))
                     .retrieve()
                     .body(CredentialsResponse.class);
         } catch (RestClientResponseException ex) {
@@ -67,5 +72,5 @@ public class AuthServiceClient {
                 "Auth service request failed with status " + ex.getStatusCode().value(), ex);
     }
 
-    private record CreateCredentialsCommand(String username, String password, Role role) {}
+    private record CreateCredentialsCommand(String username, String password, Role role, String email) {}
 }

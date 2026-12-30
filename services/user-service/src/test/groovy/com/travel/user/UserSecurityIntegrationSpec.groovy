@@ -148,6 +148,7 @@ class UserSecurityIntegrationSpec extends Specification {
         userRepository.findById(id).isPresent()
         authServiceClient.createdCredentials == [[
                 username: 'alice',
+                email: 'alice@example.com',
                 password: 'Password123!',
                 role: Role.MANAGER,
                 authorizationHeader: 'Bearer ' + adminToken
@@ -198,10 +199,11 @@ class UserSecurityIntegrationSpec extends Specification {
         }
 
         @Override
-        CredentialsResponse createCredentials(String username, String password, Role role,
+        CredentialsResponse createCredentials(String username, String password, Role role, String email,
                 String authorizationHeader) {
             createdCredentials << [
                     username: username,
+                    email: email,
                     password: password,
                     role: role,
                     authorizationHeader: authorizationHeader

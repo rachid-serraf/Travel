@@ -22,6 +22,9 @@ public class AuthUser {
     @Column(nullable = false, unique = true)
     private String username;
 
+    @Column(unique = true, length = 255)
+    private String email;
+
     @Column(nullable = false)
     private String passwordHash;
 
@@ -35,7 +38,12 @@ public class AuthUser {
     protected AuthUser() {}
 
     public AuthUser(String username, String passwordHash, Role role, boolean enabled) {
+        this(username, null, passwordHash, role, enabled);
+    }
+
+    public AuthUser(String username, String email, String passwordHash, Role role, boolean enabled) {
         this.username = username;
+        this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
         this.enabled = enabled;
@@ -43,11 +51,13 @@ public class AuthUser {
 
     public UUID getId() { return id; }
     public String getUsername() { return username; }
+    public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
     public boolean isEnabled() { return enabled; }
 
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public void setEmail(String email) { this.email = email; }
     public void setRole(Role role) { this.role = role; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 }

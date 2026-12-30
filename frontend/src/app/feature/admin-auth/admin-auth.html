@@ -25,21 +25,21 @@
 
       <form class="auth-form" [formGroup]="form" (ngSubmit)="signIn()" novalidate>
         <label class="auth-field">
-          <span class="field-label">Admin email</span>
+          <span class="field-label">Username or email</span>
           <span class="auth-input-wrap">
             <span class="material-symbols-outlined auth-input-icon" aria-hidden="true">mail</span>
             <input
-              type="email"
+              type="text"
               autocomplete="username"
-              placeholder="admin@triprise.io"
+              placeholder="Enter your username or email"
               formControlName="username"
               class="input input--icon-left"
               [attr.aria-invalid]="form.controls.username.touched && form.controls.username.invalid"
-              [attr.aria-describedby]="form.controls.username.touched && form.controls.username.invalid ? 'email-error' : null"
+              [attr.aria-describedby]="form.controls.username.touched && form.controls.username.invalid ? 'username-error' : null"
             />
           </span>
           @if (form.controls.username.touched && form.controls.username.invalid) {
-            <span class="field-error" id="email-error">Enter a valid email address.</span>
+            <span class="field-error" id="username-error">Enter your username or email address.</span>
           }
         </label>
 

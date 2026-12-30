@@ -9,5 +9,5 @@ export const adminGuard: CanActivateFn = (_route, state) => {
   if (auth.isAuthenticated() && auth.hasRole('ADMIN')) {
     return true;
   }
-  return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+  return router.createUrlTree(['/login']);
 };

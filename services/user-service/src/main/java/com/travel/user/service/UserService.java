@@ -38,7 +38,7 @@ public class UserService {
         CredentialsResponse credentials;
         try {
             credentials = authServiceClient.createCredentials(
-                    request.username(), request.password(), request.role(), authorizationHeader);
+                    request.username(), request.password(), request.role(), request.email(), authorizationHeader);
         } catch (IllegalStateException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex);
         }

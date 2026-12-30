@@ -42,7 +42,10 @@
 
 .data-table-wrap {
   width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
   border-radius: $radius-lg;
   background: $light-surface-container-lowest;
   box-shadow: $shadow-sm;
@@ -50,8 +53,18 @@
 
 .data-table {
   width: 100%;
+  min-width: 760px;
   text-align: left;
   border-collapse: collapse;
+}
+
+.data-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 .data-table thead {
@@ -61,6 +74,11 @@
 .data-table th,
 .data-table td {
   padding: $gutter-md $gutter-lg;
+  vertical-align: middle;
+}
+
+.data-table th {
+  white-space: nowrap;
 }
 
 .data-table tbody tr {
@@ -107,6 +125,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: $gutter-md;
 }
 
 .gateway-card__identity {
@@ -139,6 +158,8 @@
   gap: $gutter-md;
   width: 100%;
   max-width: 28rem;
+  max-height: calc(100dvh - #{$gutter-xl});
+  overflow-y: auto;
   padding: $gutter-lg;
   border-radius: $radius-xl;
   background: $light-surface-container-lowest;
@@ -176,4 +197,54 @@
   justify-content: flex-end;
   gap: $gutter-sm;
   padding-top: $gutter-sm;
+}
+
+@media (max-width: 767px) {
+  .entity-tablist {
+    width: 100%;
+    align-self: stretch;
+    overflow-x: auto;
+    justify-content: flex-start;
+    scrollbar-width: thin;
+  }
+
+  .entity-tablist .pill-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: $gutter-sm $gutter-md;
+  }
+
+  .gateway-card__header,
+  .gateway-card__footer {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .gateway-card__footer .row-actions {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-modal {
+    align-items: flex-end;
+    padding: $gutter-sm;
+  }
+
+  .admin-modal__dialog {
+    padding: $gutter-md;
+    border-radius: $radius-lg;
+  }
+
+  .admin-modal__footer {
+    flex-wrap: wrap;
+  }
+
+  .admin-modal__footer .btn {
+    flex: 1 1 8rem;
+  }
 }

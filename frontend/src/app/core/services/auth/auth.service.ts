@@ -35,6 +35,7 @@ interface JwtPayload {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly accessTokenStorageKey = 'accessToken';
   private readonly http = inject(HttpClient);
   private readonly accessTokenSignal = signal<string | null>(null);
   private readonly refreshTokenSignal = signal<string | null>(null);
@@ -45,6 +46,10 @@ export class AuthService {
   readonly refreshToken = this.refreshTokenSignal.asReadonly();
   readonly currentUser = this.userSignal.asReadonly();
   readonly isAdmin = computed(() => this.userSignal()?.role === 'ADMIN');
+
+  constructor() {
+    this.accessTokenSignal.set(this.restoreAccessToken());
+  }
 
   login(credentials: LoginCredentials): Observable<TokenResponse> {
     return this.http
@@ -85,6 +90,7 @@ export class AuthService {
     this.accessTokenSignal.set(null);
     this.refreshTokenSignal.set(null);
     this.userSignal.set(null);
+    localStorage.removeItem(this.accessTokenStorageKey);
   }
 
   isAuthenticated(): boolean {
@@ -101,6 +107,7 @@ export class AuthService {
     const payload = decodeJwtPayload(response.accessToken);
     const expiresAt = payload.exp ? payload.exp * 1000 : Date.now() + response.expiresIn * 1000;
     this.accessTokenSignal.set(response.accessToken);
+    localStorage.setItem(this.accessTokenStorageKey, response.accessToken);
     this.refreshTokenSignal.set(response.refreshToken);
     this.userSignal.set({
       id: payload.sub ?? response.userId,
@@ -108,6 +115,29 @@ export class AuthService {
       role: payload.role ?? response.role,
       expiresAt,
     });
+  }
+
+  private restoreAccessToken(): string | null {
+    const token = localStorage.getItem(this.accessTokenStorageKey);
+    if (!token) {
+      return null;
+    }
+
+    const payload = decodeJwtPayload(token);
+    if (!payload.exp || payload.exp * 1000 <= Date.now()) {
+      localStorage.removeItem(this.accessTokenStorageKey);
+      return null;
+    }
+
+    if (payload.sub && payload.username && payload.role) {
+      this.userSignal.set({
+        id: payload.sub,
+        username: payload.username,
+        role: payload.role,
+        expiresAt: payload.exp * 1000,
+      });
+    }
+    return token;
   }
 }
 

@@ -8,6 +8,10 @@
   min-height: 100vh;
   padding: $gutter-md;
   background: linear-gradient(to bottom, $light-secondary-container, $light-surface 50%, $light-surface);
+
+  @include sm {
+    padding: $gutter-lg;
+  }
 }
 
 .app-shell__frame {
@@ -16,12 +20,27 @@
   gap: $gutter-lg;
   margin: 0 auto;
   padding: $gutter-lg;
+  width: 100%;
+  max-width: 1440px;
+  min-width: 0;
   border-radius: $radius-xl;
   background: $light-surface;
   box-shadow: $shadow-sm;
 
   @include lg {
     padding: $gutter-xl;
+  }
+}
+
+@media (max-width: 639px) {
+  .app-shell {
+    padding: $gutter-sm;
+  }
+
+  .app-shell__frame {
+    gap: $gutter-md;
+    padding: $gutter-md;
+    border-radius: $radius-lg;
   }
 }
 

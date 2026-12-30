@@ -7,9 +7,10 @@ import { TravelItineraryComponent } from './feature/travel-itinerary/travel-itin
 import { TravelPlannerComponent } from './feature/travel-planner/travel-planner';
 import { UserProfileComponent } from './feature/user-profile/user-profile';
 import { adminGuard } from './core/guard/auth.guard';
+import { guestGuard } from './core/guard/guest.guard';
 
 export const routes: Routes = [
-  { path: 'login', component: AdminAuthComponent },
+  { path: 'login', component: AdminAuthComponent, canActivate: [guestGuard] },
   { path: 'dashboard', component: AdminDashboardComponent, canActivate: [adminGuard] },
   { path: 'planner', component: TravelPlannerComponent },
   { path: 'itinerary', component: TravelItineraryComponent },

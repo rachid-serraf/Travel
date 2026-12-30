@@ -22,6 +22,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -54,9 +55,9 @@ public class AuthService {
 
     @Transactional
     public TokenResponse login(LoginRequest request) {
-        String username = request.username().trim();
+        String identifier = request.username().trim();
 
-        AuthUser user = userRepository.findByUsername(username)
+        AuthUser user = userRepository.findByUsernameIgnoreCaseOrEmailIgnoreCase(identifier, identifier)
                 .orElseThrow(BadCredentialsException::new);
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BadCredentialsException();
@@ -103,6 +104,7 @@ public class AuthService {
         }
         AuthUser saved = userRepository.save(new AuthUser(
                 username,
+                request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT),
                 passwordEncoder.encode(request.password()),
                 request.role(),
                 true));

@@ -148,6 +148,12 @@
   }
 }
 
+.search-form > *,
+.route-fields,
+.date-fields {
+  min-width: 0;
+}
+
 .route-fields,
 .date-fields {
   display: grid;
@@ -358,4 +364,66 @@
   align-items: center;
   gap: $gutter-xs;
   color: $light-on-surface-variant;
+}
+
+@media (max-width: 639px) {
+  .search-toolbar__group {
+    width: 100%;
+    justify-content: space-between;
+    gap: $gutter-sm;
+  }
+
+  .search-toolbar__group + .search-toolbar__group {
+    justify-content: flex-start;
+  }
+
+  .route-fields,
+  .date-fields {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .route-field,
+  .date-field {
+    grid-column: auto;
+  }
+
+  .flight-route {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .flight-airline {
+    grid-column: 1 / -1;
+  }
+
+  .flight-duration {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .flight-time {
+    grid-row: 3;
+  }
+
+  .flight-book {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+@media (max-width: 400px) {
+  .route-fields,
+  .date-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .swap-wrap,
+  .date-arrow {
+    display: none;
+  }
+
+  .search-toolbar__group {
+    flex-wrap: wrap;
+  }
 }

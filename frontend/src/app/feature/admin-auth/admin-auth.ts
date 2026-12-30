@@ -23,7 +23,7 @@ export class AdminAuthComponent {
   readonly showPassword = signal(false);
   readonly submitting = signal(false);
   readonly form = this.formBuilder.nonNullable.group({
-    username: ['', [Validators.required, Validators.email]],
+    username: ['', Validators.required],
     password: ['', Validators.required],
   });
 
@@ -51,6 +51,7 @@ export class AdminAuthComponent {
           void this.router.navigateByUrl(destination);
         },
         error: (error: HttpErrorResponse) => {
+          console.log(error)
           this.toast.showError(
             error.status === 0
               ? 'Unable to reach the server. Check your connection and try again.'

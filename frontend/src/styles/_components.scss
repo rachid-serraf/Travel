@@ -256,6 +256,18 @@
   text-align: center;
   border-radius: $radius-full;
   cursor: pointer;
+  @include state-transition;
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $light-primary;
+    outline-offset: 2px;
+  }
 }
 
 .btn--flex {

@@ -35,6 +35,7 @@ class AuthServiceClientSpec extends Specification {
                 .andExpect(jsonPath('$.username').value('alice'))
                 .andExpect(jsonPath('$.password').value('Password123!'))
                 .andExpect(jsonPath('$.role').value('TRAVELER'))
+                .andExpect(jsonPath('$.email').value('alice@example.com'))
                 .andRespond(withStatus(HttpStatus.CREATED)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body("""
@@ -48,7 +49,7 @@ class AuthServiceClientSpec extends Specification {
 
         when:
         CredentialsResponse response = client.createCredentials(
-                'alice', 'Password123!', Role.TRAVELER, 'Bearer admin-token')
+                'alice', 'Password123!', Role.TRAVELER, 'alice@example.com', 'Bearer admin-token')
 
         then:
         response.id() == id

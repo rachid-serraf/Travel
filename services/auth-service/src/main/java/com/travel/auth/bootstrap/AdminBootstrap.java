@@ -24,7 +24,7 @@ public class AdminBootstrap implements ApplicationRunner {
     public AdminBootstrap(AuthUserRepository userRepository,
             PasswordEncoder passwordEncoder,
             @Value("${security.first-admin.username:admin}") String username,
-            @Value("${security.first-admin.password:}") String password) {
+            @Value("${security.first-admin.password:local-admin-password}") String password) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.username = username;
