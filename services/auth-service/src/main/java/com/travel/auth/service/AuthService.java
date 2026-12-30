@@ -15,7 +15,6 @@ import com.travel.auth.model.RefreshToken;
 import com.travel.auth.repository.AuthUserRepository;
 import com.travel.auth.repository.RefreshTokenRepository;
 import com.travel.security.config.SecurityProperties;
-import com.travel.security.model.Role;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

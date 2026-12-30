@@ -2,6 +2,19 @@
 
 Commands for running every service and each service separately. Run from the repository root unless noted.
 
+## Makefile shortcuts
+
+```sh
+make up       # start PostgreSQL, Neo4j, all backend services, and frontend
+make down     # stop all backend services and databases
+make db-up    # start PostgreSQL and Neo4j
+make db-down  # stop PostgreSQL and Neo4j
+make frontend # run only the Angular frontend
+```
+
+`make up` runs the Angular development server in the foreground. Stop it with Ctrl+C, then run
+`make down` to stop the backend services and databases.
+
 ## Local infrastructure (PostgreSQL + Neo4j)
 
 ```sh

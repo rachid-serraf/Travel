@@ -1,176 +1,97 @@
-<div class="auth-page">
-  <main class="auth-main">
-    <div class="auth-header">
-      <div class="auth-header__brand">
-        <app-brand-logo variant="auth" />
+<main class="auth-page">
+  <section class="auth-story" aria-label="TripRise travel inspiration">
+    <div class="auth-story__content">
+      <app-brand-logo variant="auth" />
+      <p class="auth-story__tagline">Explore · Book · Travel Better</p>
+      <div class="auth-story__message">
+        <h1>Your Next Adventure<br />Starts Here</h1>
+        <span class="auth-story__rule"></span>
       </div>
-      <p class="auth-header__subtitle">Admin &amp; Travel Operations Console</p>
+      <p class="auth-story__caption">Every journey, thoughtfully planned.</p>
     </div>
+  </section>
 
-    <article class="auth-card">
-      <div class="auth-tabs-wrap">
-        <div role="tablist" aria-label="Authentication mode" class="auth-tabs">
-          <button
-            type="button"
-            role="tab"
-            id="tab-signin"
-            [attr.aria-selected]="activeTab() === 'signin'"
-            aria-controls="panel-signin"
-            [attr.tabindex]="activeTab() === 'signin' ? 0 : -1"
-            class="auth-tab"
-            [class.auth-tab--active]="activeTab() === 'signin'"
-            (click)="selectTab('signin')"
-          >
-            <span class="text-label-lg">Sign in</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="tab-register"
-            [attr.aria-selected]="activeTab() === 'register'"
-            aria-controls="panel-register"
-            [attr.tabindex]="activeTab() === 'register' ? 0 : -1"
-            class="auth-tab"
-            [class.auth-tab--active]="activeTab() === 'register'"
-            (click)="selectTab('register')"
-          >
-            <span class="text-label-lg">Register</span>
-          </button>
-        </div>
+  <section class="auth-side" aria-labelledby="signin-title">
+    <div class="auth-panel">
+      <header class="auth-header">
+        <app-brand-logo variant="auth" />
+        <p class="auth-header__subtitle">Admin &amp; Travel Operations Console</p>
+      </header>
 
-        <form
-          id="panel-signin"
-          role="tabpanel"
-          aria-labelledby="tab-signin"
-          class="auth-panel"
-          [hidden]="activeTab() !== 'signin'"
-          (submit)="$event.preventDefault()"
-        >
-          <label class="auth-field">
-            <span class="field-label">Admin email</span>
-            <span class="auth-input-wrap">
-              <span class="material-symbols-outlined auth-input-icon" aria-hidden="true">mail</span>
-              <input
-                type="email"
-                placeholder="admin@triprise.io"
-                required
-                class="input input--icon-left"
-              />
-            </span>
-          </label>
+      <div class="auth-intro">
+        <h2 id="signin-title">Sign in to your account</h2>
+        <p>Manage travels, users and operations</p>
+      </div>
 
-          <label class="auth-field">
-            <span class="auth-field__top">
-              <span class="field-label">Password</span>
-              <a href="#" class="link-primary">Forgot password?</a>
-            </span>
-            <span class="auth-input-wrap">
-              <span class="material-symbols-outlined auth-input-icon" aria-hidden="true">lock</span>
-              <input
-                [type]="showSigninPassword() ? 'text' : 'password'"
-                id="signin-password"
-                placeholder="Enter your password"
-                required
-                class="input input--icon-left input--icon-right"
-              />
-              <button
-                type="button"
-                aria-label="Toggle password visibility"
-                class="auth-toggle-pw"
-                (click)="toggleSigninPassword()"
-              >
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">
-                  {{ showSigninPassword() ? 'visibility_off' : 'visibility' }}
-                </span>
-              </button>
-            </span>
-          </label>
+      <form class="auth-form" [formGroup]="form" (ngSubmit)="signIn()" novalidate>
+        <label class="auth-field">
+          <span class="field-label">Admin email</span>
+          <span class="auth-input-wrap">
+            <span class="material-symbols-outlined auth-input-icon" aria-hidden="true">mail</span>
+            <input
+              type="email"
+              autocomplete="username"
+              placeholder="admin@triprise.io"
+              formControlName="username"
+              class="input input--icon-left"
+              [attr.aria-invalid]="form.controls.username.touched && form.controls.username.invalid"
+              [attr.aria-describedby]="form.controls.username.touched && form.controls.username.invalid ? 'email-error' : null"
+            />
+          </span>
+          @if (form.controls.username.touched && form.controls.username.invalid) {
+            <span class="field-error" id="email-error">Enter a valid email address.</span>
+          }
+        </label>
 
-          <button type="submit" class="btn btn--primary auth-submit">
+        <label class="auth-field">
+          <span class="field-label">Password</span>
+          <span class="auth-input-wrap">
+            <span class="material-symbols-outlined auth-input-icon" aria-hidden="true">lock</span>
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="current-password"
+              placeholder="Enter your password"
+              formControlName="password"
+              class="input input--icon-left input--icon-right"
+              [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+            />
+            <button
+              type="button"
+              class="auth-toggle-pw"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              (click)="togglePassword()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">
+                {{ showPassword() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </span>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <span class="field-error">Enter your password.</span>
+          }
+        </label>
+
+        <button type="submit" class="btn btn--primary auth-submit" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="auth-spinner" aria-hidden="true"></span>
+            <span class="text-label-lg">Signing in…</span>
+          } @else {
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
             <span class="text-label-lg">Sign in with JWT</span>
-          </button>
-        </form>
+          }
+        </button>
+      </form>
 
-        <form
-          id="panel-register"
-          role="tabpanel"
-          aria-labelledby="tab-register"
-          class="auth-panel"
-          [hidden]="activeTab() !== 'register'"
-          (submit)="$event.preventDefault()"
-        >
-          <label class="auth-field">
-            <span class="field-label">Full name</span>
-            <input type="text" placeholder="Elena Rostova" required class="input" />
-          </label>
-
-          <label class="auth-field">
-            <span class="field-label">Work email</span>
-            <span class="auth-input-wrap">
-              <span class="material-symbols-outlined auth-input-icon" aria-hidden="true">mail</span>
-              <input
-                type="email"
-                placeholder="name@triprise.io"
-                required
-                class="input input--icon-left"
-              />
-            </span>
-          </label>
-
-          <label class="auth-field">
-            <span class="field-label">Account role</span>
-            <select class="input select">
-              <option value="admin">Admin (Least Privilege)</option>
-              <option value="traveler">Traveler</option>
-            </select>
-          </label>
-
-          <label class="auth-field">
-            <span class="field-label">Password</span>
-            <span class="auth-input-wrap">
-              <span class="material-symbols-outlined auth-input-icon" aria-hidden="true">lock</span>
-              <input
-                [type]="showRegisterPassword() ? 'text' : 'password'"
-                id="register-password"
-                placeholder="Minimum 12 characters"
-                required
-                class="input input--icon-left input--icon-right"
-              />
-              <button
-                type="button"
-                aria-label="Toggle password visibility"
-                class="auth-toggle-pw"
-                (click)="toggleRegisterPassword()"
-              >
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">
-                  {{ showRegisterPassword() ? 'visibility_off' : 'visibility' }}
-                </span>
-              </button>
-            </span>
-          </label>
-
-          <button type="submit" class="btn btn--primary auth-submit">
-            <span class="text-label-lg">Create account</span>
-          </button>
-        </form>
-      </div>
-
-      <div class="auth-divider">
+      <div class="auth-divider" aria-hidden="true">
         <span class="auth-divider__line"></span>
-        <span class="auth-divider__label text-label-sm">or continue with</span>
+        <span class="material-symbols-outlined auth-divider__icon">flight</span>
         <span class="auth-divider__line"></span>
       </div>
 
-      <button type="button" class="btn btn--tertiary btn--gap-sm auth-oauth">
-        <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">
-          passkey
-        </span>
-        <span class="text-label-lg">OAuth2 Single Sign-On</span>
-      </button>
-
-      <p class="auth-note text-label-sm">
-        Only Admins with least-privilege scopes can access microservice APIs.
+      <p class="auth-note">
+        <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
+        Secure access for authorized personnel only
       </p>
-    </article>
-  </main>
-</div>
+    </div>
+  </section>
+</main>

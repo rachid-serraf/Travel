@@ -1,0 +1,40 @@
+server:
+  port: ${SERVER_PORT:${PAYMENT_SERVICE_PORT:8084}}
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+      - optional:file:../../.env[.properties]
+  application:
+    name: payment-service
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${DATABASE_USERNAME:travel}
+    password: ${DATABASE_PASSWORD:local-postgres-password}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+payments:
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}
+  paypal:
+    base-url: ${PAYPAL_BASE_URL:https://api-m.sandbox.paypal.com}
+    client-id: ${PAYPAL_CLIENT_ID:}
+    client-secret: ${PAYPAL_CLIENT_SECRET:}
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+security:
+  jwt:
+    issuer: ${JWT_ISSUER:travel-auth}
+    jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+  public-paths:
+    - /actuator/health
+    - /actuator/health/**
+    - /error
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
