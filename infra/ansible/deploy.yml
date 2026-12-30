@@ -1,6 +1,5 @@
 - name: Deploy services to k3s
-  hosts: localhost
-  connection: local
+  hosts: cloud
   gather_facts: false
   vars:
     app_namespace: travel
@@ -26,9 +25,9 @@
       rescue:
         - name: Roll back the failed service
           ansible.builtin.command: >-
-            kubectl -n {{ app_namespace }} rollout undo deployment/{{ item }}
+            kubectl -n {{ app_namespace }} rollout undo deployment/{{ ansible_failed_result.item }}
           changed_when: true
 
         - name: Fail the build
           ansible.builtin.fail:
-            msg: "Rollout of {{ item }} failed and was rolled back"
+            msg: "Rollout of {{ ansible_failed_result.item }} failed and was rolled back"
