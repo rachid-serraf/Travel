@@ -34,17 +34,17 @@ spec:
           image: neo4j:5-community
           command: ["sh", "-c"]
           args:
-            - 'export NEO4J_AUTH="${NEO4J_USERNAME}/${NEO4J_PASSWORD}"; exec /startup/docker-entrypoint.sh neo4j'
+            - 'export NEO4J_AUTH="${DB_USERNAME}/${DB_PASSWORD}"; exec /startup/docker-entrypoint.sh neo4j'
           ports:
             - name: http
               containerPort: 7474
             - name: bolt
               containerPort: 7687
           env:
-            - name: NEO4J_USERNAME
+            - name: DB_USERNAME
               valueFrom:
                 secretKeyRef: {name: neo4j-credentials, key: username}
-            - name: NEO4J_PASSWORD
+            - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef: {name: neo4j-credentials, key: password}
             - name: NEO4J_server_memory_heap_max__size
@@ -56,7 +56,7 @@ spec:
               command:
                 - sh
                 - -c
-                - 'cypher-shell -u "$NEO4J_USERNAME" -p "$NEO4J_PASSWORD" "RETURN 1"'
+                - 'cypher-shell -u "$DB_USERNAME" -p "$DB_PASSWORD" "RETURN 1"'
             periodSeconds: 10
             timeoutSeconds: 10
             failureThreshold: 10
