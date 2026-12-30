@@ -6,6 +6,7 @@ import com.nimbusds.jose.jwk.RSAKey
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet
 import com.travel.security.config.SecurityProperties
 import com.travel.security.model.Role
+import com.travel.security.model.Gender
 import com.travel.user.client.AuthServiceClient
 import com.travel.user.dto.CredentialsResponse
 import com.travel.user.model.User
@@ -138,7 +139,8 @@ class UserSecurityIntegrationSpec extends Specification {
                         password: 'Password123!',
                         name: 'Alice',
                         email: 'alice@example.com',
-                        role: 'MANAGER'
+                        role: 'MANAGER',
+                        gender: 'FEMALE'
                 ])))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath('$.id').value(id.toString()))
@@ -151,6 +153,7 @@ class UserSecurityIntegrationSpec extends Specification {
                 email: 'alice@example.com',
                 password: 'Password123!',
                 role: Role.MANAGER,
+                gender: Gender.FEMALE,
                 authorizationHeader: 'Bearer ' + adminToken
         ]]
     }
@@ -200,12 +203,13 @@ class UserSecurityIntegrationSpec extends Specification {
 
         @Override
         CredentialsResponse createCredentials(String username, String password, Role role, String email,
-                String authorizationHeader) {
+                Gender gender, String authorizationHeader) {
             createdCredentials << [
                     username: username,
                     email: email,
                     password: password,
                     role: role,
+                    gender: gender,
                     authorizationHeader: authorizationHeader
             ]
             return nextCredentials

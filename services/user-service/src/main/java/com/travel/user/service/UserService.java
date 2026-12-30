@@ -38,14 +38,15 @@ public class UserService {
         CredentialsResponse credentials;
         try {
             credentials = authServiceClient.createCredentials(
-                    request.username(), request.password(), request.role(), request.email(), authorizationHeader);
+                    request.username(), request.password(), request.role(), request.email(), request.gender(),
+                    authorizationHeader);
         } catch (IllegalStateException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex);
         }
 
         try {
             return userRepository.saveAndFlush(
-                    new User(credentials.id(), request.name(), request.email()));
+                    new User(credentials.id(), request.name(), request.email(), request.gender()));
         } catch (RuntimeException ex) {
             authServiceClient.deleteCredentials(credentials.id(), authorizationHeader);
             throw new ResponseStatusException(

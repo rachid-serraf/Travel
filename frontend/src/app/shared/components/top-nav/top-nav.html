@@ -34,11 +34,11 @@
       [attr.aria-current]="profileActive() ? 'page' : null"
       aria-label="Account profile"
     >
-      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+      <img [src]="avatarSource" alt="" aria-hidden="true" class="top-nav__avatar" />
     </a>
-
     <button type="button" class="top-nav__logout icon-btn" (click)="logout()">
       <span class="material-symbols-outlined" aria-hidden="true">logout</span>
     </button>
+
   </div>
 </header>

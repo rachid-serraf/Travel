@@ -1,5 +1,6 @@
 package com.travel.user.client;
 
+import com.travel.security.model.Gender;
 import com.travel.security.model.Role;
 import com.travel.user.dto.CredentialsResponse;
 import java.util.UUID;
@@ -22,17 +23,22 @@ public class AuthServiceClient {
 
     public CredentialsResponse createCredentials(String username, String password, Role role,
             String authorizationHeader) {
-        return createCredentials(username, password, role, null, authorizationHeader);
+        return createCredentials(username, password, role, null, Gender.FEMALE, authorizationHeader);
     }
 
     public CredentialsResponse createCredentials(String username, String password, Role role, String email,
             String authorizationHeader) {
+        return createCredentials(username, password, role, email, Gender.FEMALE, authorizationHeader);
+    }
+
+    public CredentialsResponse createCredentials(String username, String password, Role role, String email,
+            Gender gender, String authorizationHeader) {
         try {
             return restClient.post()
                     .uri("/api/internal/credentials")
                     .contentType(MediaType.APPLICATION_JSON)
                     .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
-                    .body(new CreateCredentialsCommand(username, password, role, email))
+                    .body(new CreateCredentialsCommand(username, password, role, email, gender))
                     .retrieve()
                     .body(CredentialsResponse.class);
         } catch (RestClientResponseException ex) {
@@ -72,5 +78,5 @@ public class AuthServiceClient {
                 "Auth service request failed with status " + ex.getStatusCode().value(), ex);
     }
 
-    private record CreateCredentialsCommand(String username, String password, Role role, String email) {}
+    private record CreateCredentialsCommand(String username, String password, Role role, String email, Gender gender) {}
 }

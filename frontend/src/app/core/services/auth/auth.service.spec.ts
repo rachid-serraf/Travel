@@ -15,6 +15,8 @@ function tokenFor(payload: Record<string, unknown> = {}): string {
     sub: 'user-1',
     username: 'admin',
     role: 'ADMIN',
+    gender: 'MALE',
+    email: 'admin@example.com',
     exp: Math.floor(Date.now() / 1000) + 900,
     ...payload,
   });
@@ -32,6 +34,8 @@ function responseFor(
     userId: 'user-1',
     username: 'admin',
     role: 'ADMIN',
+    gender: 'MALE',
+    email: 'admin@example.com',
     ...overrides,
   };
 }
@@ -75,6 +79,8 @@ describe('AuthService and authInterceptor', () => {
       sub: 'user-1',
       username: 'admin',
       role: 'ADMIN',
+      gender: 'MALE',
+      email: 'admin@example.com',
       exp: Math.floor(Date.now() / 1000) + 900,
     });
     const response: TokenResponse = {
@@ -85,6 +91,8 @@ describe('AuthService and authInterceptor', () => {
       userId: 'user-1',
       username: 'admin',
       role: 'ADMIN',
+      gender: 'MALE',
+      email: 'admin@example.com',
     };
 
     auth.login({ username: 'admin', password: 'secret' }).subscribe();

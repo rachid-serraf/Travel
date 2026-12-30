@@ -107,6 +107,7 @@ public class AuthService {
                 request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT),
                 passwordEncoder.encode(request.password()),
                 request.role(),
+                request.gender(),
                 true));
         return toCredentialResponse(saved);
     }
@@ -139,7 +140,9 @@ public class AuthService {
                 jwtService.accessTokenTtlSeconds(),
                 user.getId(),
                 user.getUsername(),
-                user.getRole());
+                user.getRole(),
+                user.getGender(),
+                user.getEmail());
     }
 
     private String createRefreshToken(UUID userId) {

@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
 
 export type Role = 'ADMIN' | 'MANAGER' | 'TRAVELER';
+export type Gender = 'FEMALE' | 'MALE';
 
 export interface LoginCredentials {
   username: string;
@@ -17,12 +18,16 @@ export interface TokenResponse {
   userId: string;
   username: string;
   role: Role;
+  gender: Gender;
+  email: string | null;
 }
 
 export interface AuthUser {
   id: string;
   username: string;
   role: Role;
+  gender: Gender;
+  email: string | null;
   expiresAt: number;
 }
 
@@ -30,6 +35,8 @@ interface JwtPayload {
   sub?: string;
   username?: string;
   role?: Role;
+  gender?: Gender;
+  email?: string;
   exp?: number;
 }
 
@@ -113,6 +120,8 @@ export class AuthService {
       id: payload.sub ?? response.userId,
       username: payload.username ?? response.username,
       role: payload.role ?? response.role,
+      gender: payload.gender ?? response.gender,
+      email: payload.email ?? response.email,
       expiresAt,
     });
   }
@@ -134,6 +143,8 @@ export class AuthService {
         id: payload.sub,
         username: payload.username,
         role: payload.role,
+        gender: payload.gender ?? 'FEMALE',
+        email: payload.email ?? null,
         expiresAt: payload.exp * 1000,
       });
     }

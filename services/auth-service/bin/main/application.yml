@@ -28,6 +28,7 @@ security:
   first-admin:
     username: ${FIRST_ADMIN_USERNAME:admin}
     password: ${FIRST_ADMIN_PASSWORD:}
+    email: ${FIRST_ADMIN_EMAIL:}
   public-paths:
     - /api/auth/login
     - /api/auth/refresh

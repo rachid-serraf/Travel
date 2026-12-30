@@ -1,6 +1,7 @@
 package com.travel.user
 
 import com.travel.security.model.Role
+import com.travel.security.model.Gender
 import com.travel.user.client.AuthServiceClient
 import com.travel.user.dto.CreateUserRequest
 import com.travel.user.dto.CredentialsResponse
@@ -24,7 +25,7 @@ class UserServiceSpec extends Specification {
                 'alice', 'Password123!', 'Alice', 'alice@example.com', Role.TRAVELER)
         repository.existsByEmail(request.email()) >> false
         authClient.createCredentials(
-                'alice', 'Password123!', Role.TRAVELER, 'alice@example.com', 'Bearer token') >>
+                'alice', 'Password123!', Role.TRAVELER, 'alice@example.com', Gender.FEMALE, 'Bearer token') >>
                 new CredentialsResponse(id, 'alice', Role.TRAVELER, true)
         repository.saveAndFlush(_ as User) >> { throw new RuntimeException('db down') }
 
@@ -73,7 +74,7 @@ class UserServiceSpec extends Specification {
                 'alice', 'Password123!', 'Alice', 'alice@example.com', Role.TRAVELER)
         repository.existsByEmail(request.email()) >> false
         authClient.createCredentials(
-                'alice', 'Password123!', Role.TRAVELER, 'alice@example.com', 'Bearer token') >> {
+                'alice', 'Password123!', Role.TRAVELER, 'alice@example.com', Gender.FEMALE, 'Bearer token') >> {
             throw new IllegalStateException('Username already exists')
         }
 
