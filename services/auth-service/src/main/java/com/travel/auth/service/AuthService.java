@@ -10,6 +10,7 @@ import com.travel.auth.exception.AccountDisabledException;
 import com.travel.auth.exception.AuthUserNotFoundException;
 import com.travel.auth.exception.BadCredentialsException;
 import com.travel.auth.exception.DuplicateUsernameException;
+import com.travel.auth.exception.DuplicateEmailException;
 import com.travel.auth.exception.InvalidRefreshTokenException;
 import com.travel.auth.model.AuthUser;
 import com.travel.auth.model.RefreshToken;
@@ -101,12 +102,16 @@ public class AuthService {
     @Transactional
     public CredentialResponse createCredentials(CreateCredentialRequest request) {
         String username = request.username().trim();
-        if (userRepository.existsByUsername(username)) {
+        if (userRepository.existsByUsernameIgnoreCase(username)) {
             throw new DuplicateUsernameException(username);
+        }
+        String email = request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT);
+        if (email != null && userRepository.existsByEmailIgnoreCase(email)) {
+            throw new DuplicateEmailException(email);
         }
         AuthUser saved = userRepository.save(new AuthUser(
                 username,
-                request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT),
+                email,
                 passwordEncoder.encode(request.password()),
                 request.role(),
                 request.gender(),

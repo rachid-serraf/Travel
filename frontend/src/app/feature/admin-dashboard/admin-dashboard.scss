@@ -21,7 +21,9 @@
 .metric-card {
   gap: $gutter-xs;
 }
-
+.no-user-found{
+  text-align: center;
+}
 .entity-tabs {
   display: flex;
   flex-direction: column;

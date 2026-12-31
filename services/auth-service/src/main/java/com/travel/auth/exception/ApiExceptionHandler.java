@@ -39,6 +39,11 @@ public class ApiExceptionHandler {
         return error(HttpStatus.CONFLICT, "username_exists", ex.getMessage(), null);
     }
 
+    @ExceptionHandler(DuplicateEmailException.class)
+    public ResponseEntity<Map<String, Object>> handleDuplicateEmail(DuplicateEmailException ex) {
+        return error(HttpStatus.CONFLICT, "email_exists", ex.getMessage(), null);
+    }
+
     @ExceptionHandler(AuthUserNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(AuthUserNotFoundException ex) {
         return error(HttpStatus.NOT_FOUND, "not_found", ex.getMessage(), null);

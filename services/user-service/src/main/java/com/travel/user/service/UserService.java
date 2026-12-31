@@ -41,8 +41,11 @@ public class UserService {
     }
 
     public User create(CreateUserRequest request, String authorizationHeader) {
-        if (userRepository.existsByEmail(request.email())) {
+        if (userRepository.existsByEmailIgnoreCase(request.email())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
+        }
+        if (userRepository.existsByNameIgnoreCase(request.name())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already exists");
         }
         CredentialsResponse credentials;
         try {
@@ -65,10 +68,15 @@ public class UserService {
 
     public User update(UUID id, UpdateUserRequest request, String authorizationHeader) {
         User user = findById(id);
-        if (!user.getEmail().equalsIgnoreCase(request.email()) && userRepository.existsByEmail(request.email())) {
+        if (!user.getEmail().equalsIgnoreCase(request.email())
+                && userRepository.existsByEmailIgnoreCase(request.email())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
         }
-        authServiceClient.updateCredentials(id, request.email(), request.gender(), authorizationHeader);
+        try {
+            authServiceClient.updateCredentials(id, request.email(), request.gender(), authorizationHeader);
+        } catch (IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, ex.getMessage(), ex);
+        }
         user.setFirstName(request.firstName());
         user.setLastName(request.lastName());
         user.setName(request.name());

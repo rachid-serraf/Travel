@@ -3,6 +3,7 @@ package com.travel.user.client;
 import com.travel.security.model.Gender;
 import com.travel.security.model.Role;
 import com.travel.user.dto.CredentialsResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.UUID;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +15,8 @@ import org.springframework.web.client.RestClientResponseException;
 
 @Component
 public class AuthServiceClient {
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final RestClient restClient;
 
@@ -39,7 +42,7 @@ public class AuthServiceClient {
 
     public void updateCredentials(UUID id, String email, Gender gender, String authorizationHeader) {
         try {
-            restClient.put().uri("/api/internal/credentials/{id}")
+            restClient.put().uri("/api/internal/credentials/{id}", id)
                     .contentType(MediaType.APPLICATION_JSON)
                     .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
                     .body(new UpdateCredentialsCommand(email, gender)).retrieve().toBodilessEntity();
@@ -98,11 +101,24 @@ public class AuthServiceClient {
     }
 
     private RuntimeException mapError(RestClientResponseException ex) {
-        if (ex.getStatusCode().value() == 409) {
-            return new IllegalStateException("Username already exists");
+        String backendMessage = backendMessage(ex);
+        if (backendMessage != null) {
+            return new IllegalStateException(backendMessage, ex);
         }
         return new IllegalStateException(
                 "Auth service request failed with status " + ex.getStatusCode().value(), ex);
+    }
+
+    private String backendMessage(RestClientResponseException ex) {
+        try {
+            var payload = OBJECT_MAPPER.readTree(ex.getResponseBodyAsString());
+            var message = payload == null ? null : payload.get("message");
+            return message != null && message.isTextual() && !message.asText().isBlank()
+                    ? message.asText()
+                    : null;
+        } catch (com.fasterxml.jackson.core.JsonProcessingException ignored) {
+            return null;
+        }
     }
 
     private record CreateCredentialsCommand(String username, String password, Role role, String email, Gender gender) {}

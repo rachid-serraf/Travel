@@ -95,10 +95,10 @@
           <tbody>
             @if (loadingUsers()) {
               <tr><td colspan="6">Loading users…</td></tr>
-            } @else if (users().length === 0) {
-              <tr><td colspan="6">No users found. Add a user to get started.</td></tr>
+            } @else if (visibleUsers().length === 0) {
+              <tr><td colspan="6" class="no-user-found">No users found</td></tr>
             }
-            @for (user of users(); track user.id) {
+            @for (user of visibleUsers(); track user.id) {
               <tr>
                 <td>
                   <p class="text-title-md text-light-on-surface">{{ user.name }}</p>
@@ -322,8 +322,9 @@
         }
         <label class="user-form__field"><span>First name</span><input class="input" formControlName="firstName" />@if (userForm.controls.firstName.touched && userForm.controls.firstName.invalid) { <small>First name is required.</small> }</label>
         <label class="user-form__field"><span>Last name</span><input class="input" formControlName="lastName" />@if (userForm.controls.lastName.touched && userForm.controls.lastName.invalid) { <small>Last name is required.</small> }</label>
-        <label class="user-form__field"><span>Username</span><input class="input" formControlName="name" />@if (userForm.controls.name.touched && userForm.controls.name.invalid) { <small>Name is required.</small> }</label>
-        <label class="user-form__field"><span>Email</span><input class="input" type="email" formControlName="email" autocomplete="email" />@if (userForm.controls.email.touched && userForm.controls.email.invalid) { <small>Enter a valid email.</small> }</label>
+        @if (!editingUser()) {
+          <label class="user-form__field"><span>Email</span><input class="input" type="email" formControlName="email" autocomplete="email" />@if (userForm.controls.email.touched && userForm.controls.email.invalid) { <small>Enter a valid email.</small> }</label>
+        }
         @if (!editingUser()) {
           <label class="user-form__field"><span>Role</span><select class="input" formControlName="role"><option value="ADMIN">Admin</option><option value="MANAGER">Manager</option><option value="TRAVELER">Traveler</option></select></label>
         }

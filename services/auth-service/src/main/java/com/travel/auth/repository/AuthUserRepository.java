@@ -11,4 +11,6 @@ public interface AuthUserRepository extends JpaRepository<AuthUser, UUID> {
     Optional<AuthUser> findByUsernameIgnoreCaseOrEmailIgnoreCase(String username, String email);
 
     boolean existsByUsername(String username);
+    boolean existsByUsernameIgnoreCase(String username);
+    boolean existsByEmailIgnoreCase(String email);
 }

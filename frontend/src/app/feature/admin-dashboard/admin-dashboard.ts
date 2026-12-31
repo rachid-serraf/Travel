@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ToastService } from '../../core/services/notifications/toast.service';
@@ -82,6 +82,9 @@ export class AdminDashboardComponent {
   readonly editingUser = signal<UserRow | null>(null);
   readonly pendingDelete = signal<UserRow | null>(null);
   readonly users = signal<readonly UserRow[]>([]);
+  readonly visibleUsers = computed(() =>
+    this.users().filter((user) => user.id !== this.auth.currentUser()?.id)
+  );
   readonly roleStats = computed(() => {
     const users = this.users();
     const admins = users.filter((user) => user.role === 'ADMIN').length;
@@ -94,7 +97,6 @@ export class AdminDashboardComponent {
     password: ['', [Validators.required, Validators.minLength(8)]],
     firstName: ['', Validators.required],
     lastName: ['', Validators.required],
-    name: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     role: ['TRAVELER' as 'ADMIN' | 'MANAGER' | 'TRAVELER', Validators.required],
     gender: ['FEMALE' as 'FEMALE' | 'MALE', Validators.required],
@@ -156,7 +158,8 @@ export class AdminDashboardComponent {
       .pipe(finalize(() => this.loadingUsers.set(false)))
       .subscribe({
         next: (users) => this.users.set(users),
-        error: () => this.toast.showError('Could not load users.'),
+        error: (error: unknown) =>
+          this.toast.showError(this.backendErrorMessage(error, 'Could not load users.')),
       });
   }
 
@@ -175,7 +178,6 @@ export class AdminDashboardComponent {
       password: '',
       firstName: '',
       lastName: '',
-      name: '',
       email: '',
       role: 'TRAVELER',
       gender: 'FEMALE',
@@ -198,7 +200,6 @@ export class AdminDashboardComponent {
       password: '',
       firstName: user.firstName,
       lastName: user.lastName,
-      name: user.name,
       email: user.email,
       role: 'TRAVELER',
       gender: user.gender,
@@ -207,6 +208,8 @@ export class AdminDashboardComponent {
     });
     this.userForm.controls.username.clearValidators();
     this.userForm.controls.password.clearValidators();
+    this.userForm.controls.username.setValue('');
+    this.userForm.controls.password.setValue('');
     this.userForm.controls.username.updateValueAndValidity();
     this.userForm.controls.password.updateValueAndValidity();
     this.userForm.controls.username.disable();
@@ -224,28 +227,31 @@ export class AdminDashboardComponent {
       ? this.http.put<UserRow>(`/api/users/${user.id}`, {
           firstName: value.firstName,
           lastName: value.lastName,
-          name: value.name,
-          email: value.email,
+          name: user.name,
+          email: user.email,
           gender: value.gender,
           address: value.address,
           phone: value.phone,
         })
-      : this.http.post<UserRow>('/api/users', value);
+      : this.http.post<UserRow>('/api/users', {
+          ...value,
+          name: value.username,
+        });
     request.pipe(finalize(() => this.savingUser.set(false))).subscribe({
       next: () => {
         this.userDialog.set(false);
         this.toast.showSuccess(user ? 'User updated.' : 'User created.');
         this.loadUsers();
       },
-      error: (error: unknown) => {
-        const message =
-          typeof error === 'object' && error !== null && 'error' in error &&
-          typeof error.error === 'object' && error.error !== null && 'message' in error.error &&
-          typeof error.error.message === 'string'
-            ? error.error.message
-            : 'Could not save the user. Check the details and try again.';
-        this.toast.showError(message);
-      },
+      error: (error: unknown) =>
+        this.toast.showError(
+          this.backendErrorMessage(
+            error,
+            user
+              ? 'Could not update the user. Check the details and try again.'
+              : 'Could not create the user. Check the details and try again.'
+          )
+        ),
     });
   }
 
@@ -262,8 +268,21 @@ export class AdminDashboardComponent {
           this.toast.showSuccess('User deleted.');
           this.loadUsers();
         },
-        error: () => this.toast.showError('Could not delete the user.'),
+        error: (error: unknown) =>
+          this.toast.showError(this.backendErrorMessage(error, 'Could not delete the user.')),
       });
+  }
+
+  private backendErrorMessage(error: unknown, fallback: string): string {
+    if (!(error instanceof HttpErrorResponse)) return fallback;
+    const payload: unknown = error.error;
+    if (typeof payload === 'string' && payload.trim()) return payload;
+    if (typeof payload !== 'object' || payload === null) return fallback;
+    for (const key of ['message', 'detail', 'title']) {
+      const value = (payload as Record<string, unknown>)[key];
+      if (typeof value === 'string' && value.trim()) return value;
+    }
+    return fallback;
   }
 
   readonly travels: readonly TravelRow[] = [
