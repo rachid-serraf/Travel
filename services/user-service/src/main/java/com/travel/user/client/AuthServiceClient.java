@@ -1,6 +1,5 @@
 package com.travel.user.client;
 
-import com.travel.security.model.Gender;
 import com.travel.security.model.Role;
 import com.travel.user.dto.CredentialsResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,25 +26,30 @@ public class AuthServiceClient {
 
     public CredentialsResponse createCredentials(String username, String password, Role role,
             String authorizationHeader) {
-        return createCredentials(username, password, role, null, Gender.FEMALE, authorizationHeader);
+        return createCredentials(username, password, role, null, authorizationHeader);
     }
 
     public CredentialsResponse createCredentials(String username, String password, Role role, String email,
             String authorizationHeader) {
-        return createCredentials(username, password, role, email, Gender.FEMALE, authorizationHeader);
+        try {
+            return restClient.post()
+                    .uri("/api/internal/credentials")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
+                    .body(new CreateCredentialsCommand(username, password, role, email))
+                    .retrieve()
+                    .body(CredentialsResponse.class);
+        } catch (RestClientResponseException ex) {
+            throw mapError(ex);
+        }
     }
 
-    public CredentialsResponse createCredentials(String username, String password, String email,
-            Gender gender, String authorizationHeader) {
-        return createCredentials(username, password, Role.TRAVELER, email, gender, authorizationHeader);
-    }
-
-    public void updateCredentials(UUID id, String email, Gender gender, String authorizationHeader) {
+    public void updateCredentials(UUID id, String email, String authorizationHeader) {
         try {
             restClient.put().uri("/api/internal/credentials/{id}", id)
                     .contentType(MediaType.APPLICATION_JSON)
                     .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
-                    .body(new UpdateCredentialsCommand(email, gender)).retrieve().toBodilessEntity();
+                    .body(new UpdateCredentialsCommand(email)).retrieve().toBodilessEntity();
         } catch (RestClientResponseException ex) {
             throw mapError(ex);
         }
@@ -61,37 +65,10 @@ public class AuthServiceClient {
         }
     }
 
-    public CredentialsResponse createCredentials(String username, String password, Role role, String email,
-            Gender gender, String authorizationHeader) {
-        try {
-            return restClient.post()
-                    .uri("/api/internal/credentials")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
-                    .body(new CreateCredentialsCommand(username, password, role, email, gender))
-                    .retrieve()
-                    .body(CredentialsResponse.class);
-        } catch (RestClientResponseException ex) {
-            throw mapError(ex);
-        }
-    }
-
-    public void disableCredentials(UUID id, String authorizationHeader) {
-        try {
-            restClient.delete()
-                    .uri("/api/internal/credentials/{id}", id)
-                    .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
-                    .retrieve()
-                    .toBodilessEntity();
-        } catch (RestClientResponseException ex) {
-            throw mapError(ex);
-        }
-    }
-
     public void deleteCredentials(UUID id, String authorizationHeader) {
         try {
             restClient.delete()
-                    .uri("/api/internal/credentials/{id}/permanent", id)
+                    .uri("/api/internal/credentials/{id}", id)
                     .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
                     .retrieve()
                     .toBodilessEntity();
@@ -104,6 +81,9 @@ public class AuthServiceClient {
         String backendMessage = backendMessage(ex);
         if (backendMessage != null) {
             return new IllegalStateException(backendMessage, ex);
+        }
+        if (ex.getStatusCode().value() == 409) {
+            return new IllegalStateException("Username already exists", ex);
         }
         return new IllegalStateException(
                 "Auth service request failed with status " + ex.getStatusCode().value(), ex);
@@ -121,6 +101,6 @@ public class AuthServiceClient {
         }
     }
 
-    private record CreateCredentialsCommand(String username, String password, Role role, String email, Gender gender) {}
-    private record UpdateCredentialsCommand(String email, Gender gender) {}
+    private record CreateCredentialsCommand(String username, String password, Role role, String email) {}
+    private record UpdateCredentialsCommand(String email) {}
 }

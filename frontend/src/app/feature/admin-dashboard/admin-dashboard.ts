@@ -86,7 +86,7 @@ export class AdminDashboardComponent {
     this.users().filter((user) => user.id !== this.auth.currentUser()?.id)
   );
   readonly roleStats = computed(() => {
-    const users = this.users();
+    const users = this.visibleUsers();
     const admins = users.filter((user) => user.role === 'ADMIN').length;
     const managers = users.filter((user) => user.role === 'MANAGER').length;
     const travelers = users.filter((user) => user.role === 'TRAVELER').length;

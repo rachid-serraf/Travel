@@ -128,7 +128,7 @@ class UserSecurityIntegrationSpec extends Specification {
         def id = UUID.randomUUID()
         def adminToken = token(ADMIN_ID, 'ADMIN', 900)
         authServiceClient.nextCredentials =
-                new CredentialsResponse(id, 'alice', Role.MANAGER, true)
+                new CredentialsResponse(id, 'alice', Role.MANAGER)
 
         when:
         mockMvc.perform(post('/api/users')
@@ -157,12 +157,11 @@ class UserSecurityIntegrationSpec extends Specification {
                 email: 'alice@example.com',
                 password: 'Password123!',
                 role: Role.MANAGER,
-                gender: Gender.FEMALE,
                 authorizationHeader: 'Bearer ' + adminToken
         ]]
     }
 
-    def 'delete user disables credentials before deleting profile'() {
+    def 'delete user removes credentials before deleting profile'() {
         given:
         def id = UUID.randomUUID()
         userRepository.save(new User(id, 'Bob', 'bob@example.com'))
@@ -174,7 +173,7 @@ class UserSecurityIntegrationSpec extends Specification {
                 .andExpect(status().isNoContent())
 
         then:
-        authServiceClient.disabledCredentials == [[
+        authServiceClient.deletedCredentials == [[
                 id: id,
                 authorizationHeader: 'Bearer ' + adminToken
         ]]
@@ -200,7 +199,7 @@ class UserSecurityIntegrationSpec extends Specification {
         CredentialsResponse nextCredentials
         List<CredentialsResponse> allCredentials = []
         List<Map<String, Object>> createdCredentials = []
-        List<Map<String, Object>> disabledCredentials = []
+        List<Map<String, Object>> deletedCredentials = []
 
         StubAuthServiceClient() {
             super(RestClient.builder(), 'http://localhost:8081')
@@ -208,13 +207,12 @@ class UserSecurityIntegrationSpec extends Specification {
 
         @Override
         CredentialsResponse createCredentials(String username, String password, Role role, String email,
-                Gender gender, String authorizationHeader) {
+                String authorizationHeader) {
             createdCredentials << [
                     username: username,
                     email: email,
                     password: password,
                     role: role,
-                    gender: gender,
                     authorizationHeader: authorizationHeader
             ]
             return nextCredentials
@@ -226,12 +224,8 @@ class UserSecurityIntegrationSpec extends Specification {
         }
 
         @Override
-        void disableCredentials(UUID id, String authorizationHeader) {
-            disabledCredentials << [id: id, authorizationHeader: authorizationHeader]
-        }
-
-        @Override
         void deleteCredentials(UUID id, String authorizationHeader) {
+            deletedCredentials << [id: id, authorizationHeader: authorizationHeader]
         }
     }
 

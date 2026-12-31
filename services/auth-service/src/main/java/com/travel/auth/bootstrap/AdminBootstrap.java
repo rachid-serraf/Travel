@@ -63,7 +63,7 @@ public class AdminBootstrap implements CommandLineRunner {
         if (!exists) {
             if (password == null || password.isBlank() || email == null || email.isBlank()) return;
             admin = new AuthUser(cleanUsername, email.trim().toLowerCase(Locale.ROOT),
-                    passwordEncoder.encode(password), Role.ADMIN, Gender.MALE, true);
+                    passwordEncoder.encode(password), Role.ADMIN);
             userRepository.save(admin);
         }
         if (userClient == null || jwtService == null || admin == null || admin.getEmail() == null) return;
@@ -75,7 +75,7 @@ public class AdminBootstrap implements CommandLineRunner {
                 userClient.post().uri("/api/users/bootstrap").contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", "Bearer " + jwtService.createAccessToken(admin))
                         .body(new BootstrapProfile(admin.getId(), firstName, lastName,
-                                firstName + " " + lastName, admin.getEmail(), admin.getGender()))
+                                firstName + " " + lastName, admin.getEmail(), Gender.MALE))
                         .retrieve().toBodilessEntity();
                 return;
             } catch (org.springframework.web.client.ResourceAccessException ex) {

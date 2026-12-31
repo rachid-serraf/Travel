@@ -71,7 +71,6 @@ class AuthSecurityIntegrationSpec extends Specification {
         then:
         admin.getRole() == Role.ADMIN
         admin.getEmail() == 'admin@example.com'
-        admin.isEnabled()
         admin.getPasswordHash().startsWith('$2')
         passwordEncoder.matches('AdminPass123!', admin.getPasswordHash())
     }
@@ -97,7 +96,7 @@ class AuthSecurityIntegrationSpec extends Specification {
                 claims.getIssueTime().toInstant().getEpochSecond() == 900
     }
 
-    def 'login accepts email and returns gender and email claims'() {
+    def 'login accepts email and returns email claim'() {
         given:
         def adminToken = login('admin', 'AdminPass123!').get('accessToken').asText()
         def email = "traveler-${UUID.randomUUID()}@example.com".toString()
@@ -109,8 +108,7 @@ class AuthSecurityIntegrationSpec extends Specification {
                         username: username,
                         email: email,
                         password: 'Password123!',
-                        role: 'TRAVELER',
-                        gender: 'MALE'
+                        role: 'TRAVELER'
                 ])))
                 .andExpect(status().isCreated())
 
@@ -120,9 +118,7 @@ class AuthSecurityIntegrationSpec extends Specification {
 
         then:
         response.get('email').asText() == email
-        response.get('gender').asText() == 'MALE'
         claims.getStringClaim('email') == email
-        claims.getStringClaim('gender') == 'MALE'
     }
 
     def 'wrong password returns 401'() {
@@ -203,7 +199,7 @@ class AuthSecurityIntegrationSpec extends Specification {
                 .andExpect(status().isForbidden())
     }
 
-    def 'admin creates disables and deletes credentials'() {
+    def 'admin permanently deletes credentials and revokes refresh tokens'() {
         given:
         def adminToken = login('admin', 'AdminPass123!').get('accessToken').asText()
         def username = 'managed-' + UUID.randomUUID()
@@ -219,29 +215,14 @@ class AuthSecurityIntegrationSpec extends Specification {
 
         then:
         created.get('username').asText() == username
-
-        when:
         mockMvc.perform(post('/api/auth/login')
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(loginJson(username, 'Password123!')))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath('$.error').value('account_disabled'))
-
-        then:
-        noExceptionThrown()
-
-        when:
+                .andExpect(status().isUnauthorized())
         mockMvc.perform(post('/api/auth/refresh')
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString([refreshToken: refreshToken])))
                 .andExpect(status().isUnauthorized())
-
-        and:
-        mockMvc.perform(delete('/api/internal/credentials/{id}/permanent', id)
-                .header('Authorization', 'Bearer ' + adminToken))
-                .andExpect(status().isNoContent())
-
-        then:
         userRepository.findById(id).isEmpty()
     }
 
@@ -298,7 +279,7 @@ class AuthSecurityIntegrationSpec extends Specification {
                 .andExpect(jsonPath('$.error').value('username_exists'))
     }
 
-    def 'unknown credential id returns 404 for disable and permanent delete'() {
+    def 'unknown credential id returns 404 for delete'() {
         given:
         def adminToken = login('admin', 'AdminPass123!').get('accessToken').asText()
         def id = UUID.randomUUID()
@@ -309,11 +290,6 @@ class AuthSecurityIntegrationSpec extends Specification {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath('$.error').value('not_found'))
 
-        and:
-        mockMvc.perform(delete('/api/internal/credentials/{id}/permanent', id)
-                .header('Authorization', 'Bearer ' + adminToken))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath('$.error').value('not_found'))
     }
 
     private JsonNode login(String username, String password) {
@@ -330,7 +306,7 @@ class AuthSecurityIntegrationSpec extends Specification {
                 .header('Authorization', 'Bearer ' + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString([
-                        username: username, password: password, role: role, gender: 'FEMALE'
+                        username: username, password: password, role: role
                 ])))
                 .andExpect(status().isCreated())
                 .andReturn()
@@ -343,7 +319,7 @@ class AuthSecurityIntegrationSpec extends Specification {
 
     private String credentialJson(String username, String password) {
         return objectMapper.writeValueAsString([
-                username: username, password: password, role: 'TRAVELER', gender: 'FEMALE'
+                username: username, password: password, role: 'TRAVELER'
         ])
     }
 }

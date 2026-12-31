@@ -29,11 +29,6 @@ public class ApiExceptionHandler {
         return error(HttpStatus.UNAUTHORIZED, "invalid_refresh_token", ex.getMessage(), null);
     }
 
-    @ExceptionHandler(AccountDisabledException.class)
-    public ResponseEntity<Map<String, Object>> handleDisabled(AccountDisabledException ex) {
-        return error(HttpStatus.FORBIDDEN, "account_disabled", ex.getMessage(), null);
-    }
-
     @ExceptionHandler(DuplicateUsernameException.class)
     public ResponseEntity<Map<String, Object>> handleDuplicate(DuplicateUsernameException ex) {
         return error(HttpStatus.CONFLICT, "username_exists", ex.getMessage(), null);

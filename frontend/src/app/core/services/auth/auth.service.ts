@@ -18,7 +18,7 @@ export interface TokenResponse {
   userId: string;
   username: string;
   role: Role;
-  gender: Gender;
+  gender?: Gender;
   email: string | null;
 }
 
@@ -26,7 +26,7 @@ export interface AuthUser {
   id: string;
   username: string;
   role: Role;
-  gender: Gender;
+  gender?: Gender;
   email: string | null;
   expiresAt: number;
 }
@@ -143,7 +143,7 @@ export class AuthService {
         id: payload.sub,
         username: payload.username,
         role: payload.role,
-        gender: payload.gender ?? 'FEMALE',
+        gender: payload.gender,
         email: payload.email ?? null,
         expiresAt: payload.exp * 1000,
       });

@@ -50,7 +50,7 @@ public class UserService {
         CredentialsResponse credentials;
         try {
             credentials = authServiceClient.createCredentials(
-                    request.username(), request.password(), request.role(), request.email(), request.gender(),
+                    request.username(), request.password(), request.role(), request.email(),
                     authorizationHeader);
         } catch (IllegalStateException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex);
@@ -73,7 +73,7 @@ public class UserService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
         }
         try {
-            authServiceClient.updateCredentials(id, request.email(), request.gender(), authorizationHeader);
+            authServiceClient.updateCredentials(id, request.email(), authorizationHeader);
         } catch (IllegalStateException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, ex.getMessage(), ex);
         }
@@ -105,7 +105,7 @@ public class UserService {
         if (targetIsAdmin) {
             throw new AccessDeniedException("Administrator accounts cannot be deleted here");
         }
-        authServiceClient.disableCredentials(user.getId(), authorizationHeader);
-        userRepository.deleteById(id);
+        authServiceClient.deleteCredentials(user.getId(), authorizationHeader);
+        userRepository.deleteById(user.getId());
     }
 }

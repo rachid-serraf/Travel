@@ -39,7 +39,6 @@ public class JwtService {
                 .expiresAt(expiresAt)
                 .id(java.util.UUID.randomUUID().toString())
                 .claim("role", user.getRole().name())
-                .claim("gender", user.getGender().name())
                 .claim("username", user.getUsername());
         if (user.getEmail() != null) {
             claimsBuilder.claim("email", user.getEmail());

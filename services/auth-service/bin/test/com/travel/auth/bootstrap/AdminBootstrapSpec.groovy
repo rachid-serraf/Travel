@@ -33,7 +33,7 @@ class AdminBootstrapSpec extends Specification {
         given:
         def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, 'admin', '', '')
         userRepository.findByUsername('admin') >>
-                Optional.of(new AuthUser('admin', 'hash', Role.ADMIN, true))
+                Optional.of(new AuthUser('admin', 'hash', Role.ADMIN))
 
         when:
         bootstrap.run(null)
@@ -70,8 +70,7 @@ class AdminBootstrapSpec extends Specification {
             user.getUsername() == 'admin' &&
                     user.getPasswordHash() == 'encoded' &&
                     user.getRole() == Role.ADMIN &&
-                    user.getEmail() == 'admin@example.com' &&
-                    user.isEnabled()
+                    user.getEmail() == 'admin@example.com'
         })
     }
 }

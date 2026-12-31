@@ -38,21 +38,16 @@ public class CredentialController {
                 .body(authService.createCredentials(request));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> disable(@PathVariable UUID id) {
-        authService.disableCredentials(id);
-        return ResponseEntity.noContent().build();
-    }
-
     @org.springframework.web.bind.annotation.PutMapping("/{id}")
     public ResponseEntity<Void> update(@PathVariable UUID id, @Valid @RequestBody UpdateCredentialRequest request) {
         authService.updateCredentials(id, request);
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/{id}/permanent")
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         authService.deleteCredentials(id);
         return ResponseEntity.noContent().build();
     }
+
 }

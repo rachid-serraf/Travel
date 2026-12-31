@@ -48,7 +48,6 @@ class ApiExceptionHandlerSpec extends Specification {
         when:
         def badCredentials = handler.handleBadCredentials(new BadCredentialsException())
         def invalidRefresh = handler.handleInvalidRefresh(new InvalidRefreshTokenException())
-        def disabled = handler.handleDisabled(new AccountDisabledException())
         def duplicate = handler.handleDuplicate(new DuplicateUsernameException('alice'))
         def notFound = handler.handleNotFound(new AuthUserNotFoundException(missingId))
 
@@ -64,14 +63,6 @@ class ApiExceptionHandlerSpec extends Specification {
         invalidRefresh.statusCode == HttpStatus.UNAUTHORIZED
         invalidRefresh.body.error == 'invalid_refresh_token'
         invalidRefresh.body.message == 'Refresh token is invalid or expired'
-
-        and:
-        disabled.statusCode == HttpStatus.FORBIDDEN
-        disabled.body == [
-                status: 403,
-                error: 'account_disabled',
-                message: 'Account is disabled'
-        ]
 
         and:
         duplicate.statusCode == HttpStatus.CONFLICT

@@ -33,7 +33,7 @@ class AuthServiceClientSpec extends Specification {
                 .andExpect(header(HttpHeaders.AUTHORIZATION, 'Bearer admin-token'))
                 .andRespond(withStatus(HttpStatus.OK)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .body("""[{"id":"${id}","username":"alice","role":"MANAGER","enabled":true}]"""))
+                        .body("""[{"id":"${id}","username":"alice","role":"MANAGER"}]"""))
 
         when:
         def credentials = client.findAllCredentials('Bearer admin-token')
@@ -63,8 +63,7 @@ class AuthServiceClientSpec extends Specification {
                         {
                           "id": "${id}",
                           "username": "alice",
-                          "role": "TRAVELER",
-                          "enabled": true
+                          "role": "TRAVELER"
                         }
                         """))
 
@@ -76,7 +75,6 @@ class AuthServiceClientSpec extends Specification {
         response.id() == id
         response.username() == 'alice'
         response.role() == Role.TRAVELER
-        response.enabled()
 
         cleanup:
         server.verify()
@@ -117,46 +115,10 @@ class AuthServiceClientSpec extends Specification {
         server.verify()
     }
 
-    def 'disable credentials deletes credential endpoint with auth header'() {
+    def 'delete credentials deletes credential endpoint'() {
         given:
         def id = UUID.randomUUID()
         server.expect(requestTo("http://auth-service:8081/api/internal/credentials/${id}"))
-                .andExpect(method(HttpMethod.DELETE))
-                .andExpect(header(HttpHeaders.AUTHORIZATION, 'Bearer admin-token'))
-                .andRespond(withStatus(HttpStatus.NO_CONTENT))
-
-        when:
-        client.disableCredentials(id, 'Bearer admin-token')
-
-        then:
-        noExceptionThrown()
-
-        cleanup:
-        server.verify()
-    }
-
-    def 'disable credentials maps errors'() {
-        given:
-        def id = UUID.randomUUID()
-        server.expect(requestTo("http://auth-service:8081/api/internal/credentials/${id}"))
-                .andExpect(method(HttpMethod.DELETE))
-                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE))
-
-        when:
-        client.disableCredentials(id, 'Bearer admin-token')
-
-        then:
-        def ex = thrown(IllegalStateException)
-        ex.message == 'Auth service request failed with status 503'
-
-        cleanup:
-        server.verify()
-    }
-
-    def 'delete credentials deletes permanent credential endpoint'() {
-        given:
-        def id = UUID.randomUUID()
-        server.expect(requestTo("http://auth-service:8081/api/internal/credentials/${id}/permanent"))
                 .andExpect(method(HttpMethod.DELETE))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, 'Bearer admin-token'))
                 .andRespond(withStatus(HttpStatus.NO_CONTENT))
@@ -174,7 +136,7 @@ class AuthServiceClientSpec extends Specification {
     def 'delete credentials maps errors'() {
         given:
         def id = UUID.randomUUID()
-        server.expect(requestTo("http://auth-service:8081/api/internal/credentials/${id}/permanent"))
+        server.expect(requestTo("http://auth-service:8081/api/internal/credentials/${id}"))
                 .andExpect(method(HttpMethod.DELETE))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND))
 

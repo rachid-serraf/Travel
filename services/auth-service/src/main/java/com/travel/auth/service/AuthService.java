@@ -6,7 +6,6 @@ import com.travel.auth.dto.LoginRequest;
 import com.travel.auth.dto.RefreshRequest;
 import com.travel.auth.dto.TokenResponse;
 import com.travel.auth.dto.UpdateCredentialRequest;
-import com.travel.auth.exception.AccountDisabledException;
 import com.travel.auth.exception.AuthUserNotFoundException;
 import com.travel.auth.exception.BadCredentialsException;
 import com.travel.auth.exception.DuplicateUsernameException;
@@ -65,9 +64,6 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BadCredentialsException();
         }
-        if (!user.isEnabled()) {
-            throw new AccountDisabledException();
-        }
         return issueTokens(user);
     }
 
@@ -82,9 +78,6 @@ public class AuthService {
         }
         AuthUser user = userRepository.findById(stored.getUserId())
                 .orElseThrow(InvalidRefreshTokenException::new);
-        if (!user.isEnabled()) {
-            throw new AccountDisabledException();
-        }
         stored.revoke();
         refreshTokenRepository.save(stored);
         return issueTokens(user);
@@ -113,9 +106,7 @@ public class AuthService {
                 username,
                 email,
                 passwordEncoder.encode(request.password()),
-                request.role(),
-                request.gender(),
-                true));
+                request.role()));
         return toCredentialResponse(saved);
     }
 
@@ -125,20 +116,10 @@ public class AuthService {
     }
 
     @Transactional
-    public void disableCredentials(UUID id) {
-        AuthUser user = userRepository.findById(id)
-                .orElseThrow(() -> new AuthUserNotFoundException(id));
-        user.setEnabled(false);
-        userRepository.save(user);
-        refreshTokenRepository.revokeAllByUserId(id);
-    }
-
-    @Transactional
     public void updateCredentials(UUID id, UpdateCredentialRequest request) {
         AuthUser user = userRepository.findById(id)
                 .orElseThrow(() -> new AuthUserNotFoundException(id));
         user.setEmail(request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT));
-        user.setGender(request.gender());
         userRepository.save(user);
     }
 
@@ -162,7 +143,6 @@ public class AuthService {
                 user.getId(),
                 user.getUsername(),
                 user.getRole(),
-                user.getGender(),
                 user.getEmail());
     }
 
@@ -192,6 +172,6 @@ public class AuthService {
 
     private static CredentialResponse toCredentialResponse(AuthUser user) {
         return new CredentialResponse(
-                user.getId(), user.getUsername(), user.getRole(), user.isEnabled());
+                user.getId(), user.getUsername(), user.getRole());
     }
 }
