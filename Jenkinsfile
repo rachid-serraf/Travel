@@ -224,7 +224,7 @@ pipeline {
         }
 
         stage('Build & Push Images') {
-            when { branch 'main' }
+            // when { branch 'main' }
             steps {
                 script {
                     def ids = changedServices().collect { it.id }
@@ -249,7 +249,7 @@ pipeline {
         stage('Deploy') {
             when {
                 allOf {
-                    branch 'main'
+                    // branch 'main'
                     expression { env.DEPLOY_SERVICES?.trim() }
                 }
             }
