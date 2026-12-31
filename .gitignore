@@ -142,3 +142,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+#jenkins
+infra/docker/jenkins.kubeconfig
