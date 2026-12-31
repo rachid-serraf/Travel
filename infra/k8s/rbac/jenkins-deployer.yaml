@@ -1,0 +1,33 @@
+# Apply once by hand as admin. Jenkins can only deploy inside "travel".
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: jenkins-deployer, namespace: travel}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: deployer, namespace: travel}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "patch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets", "controllerrevisions"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "create", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: jenkins-deployer, namespace: travel}
+subjects:
+  - {kind: ServiceAccount, name: jenkins-deployer, namespace: travel}
+roleRef: {kind: Role, name: deployer, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: v1
+kind: Secret
+type: kubernetes.io/service-account-token
+metadata:
+  name: jenkins-deployer-token
+  namespace: travel
+  annotations: {kubernetes.io/service-account.name: jenkins-deployer}

@@ -222,6 +222,49 @@ pipeline {
                 }
             }
         }
+
+        stage('Build & Push Images') {
+            when { branch 'main' }
+            steps {
+                script {
+                    def ids = changedServices().collect { it.id }
+                    env.DEPLOY_SERVICES = ids.join(' ')
+                    env.IMAGE_TAG = env.GIT_COMMIT.take(8)
+
+                    withCredentials([usernamePassword(credentialsId: 'ghcr',
+                            usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN')]) {
+                        sh 'echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin'
+                        sh 'docker buildx inspect travel >/dev/null 2>&1 || docker buildx create --name travel'
+                        for (svc in changedServices()) {
+                            def context = svc.type == 'gradle' ? 'services' : svc.dir
+                            def buildArg = svc.type == 'gradle' ? "--build-arg SERVICE=${svc.id}" : ''
+                            sh "docker buildx build --builder travel --platform linux/amd64,linux/arm64 ${buildArg} " +
+                               "-t ghcr.io/rachid-serraf/travel-${svc.id}:${env.IMAGE_TAG} --push ${context}"
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
+            when {
+                allOf {
+                    branch 'main'
+                    expression { env.DEPLOY_SERVICES?.trim() }
+                }
+            }
+            steps {
+                script {
+                    def extra = groovy.json.JsonOutput.toJson([target: 'localhost',
+                        services: env.DEPLOY_SERVICES.tokenize(' '), image_tag: env.IMAGE_TAG])
+                    withCredentials([file(credentialsId: 'travel-kubeconfig', variable: 'KUBECONFIG')]) {
+                        withEnv(["EXTRA_VARS=${extra}"]) {
+                            sh 'ansible-playbook -i localhost, -c local infra/ansible/deploy.yml -e "$EXTRA_VARS"'
+                        }
+                    }
+                }
+            }
+        }
     }
 
     post {

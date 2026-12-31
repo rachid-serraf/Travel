@@ -1,5 +1,5 @@
 - name: Deploy services to k3s
-  hosts: cloud
+  hosts: "{{ target | default('cloud') }}"
   gather_facts: false
   vars:
     app_namespace: travel
