@@ -28,7 +28,7 @@ security:
   first-admin:
     username: ${FIRST_ADMIN_USERNAME:admin}
     password: ${FIRST_ADMIN_PASSWORD:}
-    email: ${FIRST_ADMIN_EMAIL:}
+    email: ${FIRST_ADMIN_EMAIL:admin@triprise.local}
   public-paths:
     - /api/auth/login
     - /api/auth/refresh
@@ -38,6 +38,9 @@ security:
     - /actuator/health
     - /actuator/health/**
     - /error
+services:
+  user:
+    url: ${USER_SERVICE_URI:http://localhost:8082}
 management:
   endpoints:
     web:

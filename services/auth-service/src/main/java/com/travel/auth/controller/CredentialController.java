@@ -2,6 +2,7 @@ package com.travel.auth.controller;
 
 import com.travel.auth.dto.CreateCredentialRequest;
 import com.travel.auth.dto.CredentialResponse;
+import com.travel.auth.dto.UpdateCredentialRequest;
 import com.travel.auth.service.AuthService;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -33,6 +34,12 @@ public class CredentialController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> disable(@PathVariable UUID id) {
         authService.disableCredentials(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/{id}")
+    public ResponseEntity<Void> update(@PathVariable UUID id, @Valid @RequestBody UpdateCredentialRequest request) {
+        authService.updateCredentials(id, request);
         return ResponseEntity.noContent().build();
     }
 

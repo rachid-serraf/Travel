@@ -1,6 +1,8 @@
 package com.travel.user.controller;
 
 import com.travel.user.dto.CreateUserRequest;
+import com.travel.user.dto.UpdateUserRequest;
+import com.travel.user.dto.BootstrapProfileRequest;
 import com.travel.user.model.User;
 import com.travel.user.service.UserService;
 import jakarta.validation.Valid;
@@ -49,5 +51,16 @@ public class UserController {
             @RequestHeader("Authorization") String authorizationHeader) {
         userService.delete(id, authorizationHeader);
         return ResponseEntity.noContent().build();
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/{id}")
+    public User update(@PathVariable UUID id, @Valid @RequestBody UpdateUserRequest request,
+            @RequestHeader("Authorization") String authorizationHeader) {
+        return userService.update(id, request, authorizationHeader);
+    }
+
+    @PostMapping("/bootstrap")
+    public ResponseEntity<User> bootstrapProfile(@Valid @RequestBody BootstrapProfileRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(userService.createBootstrapProfile(request));
     }
 }

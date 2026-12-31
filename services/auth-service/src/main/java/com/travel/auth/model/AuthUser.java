@@ -59,6 +59,12 @@ public class AuthUser {
         this.enabled = enabled;
     }
 
+    public AuthUser(UUID id, String username, String email, String passwordHash, Role role, Gender gender,
+            boolean enabled) {
+        this(username, email, passwordHash, role, gender, enabled);
+        this.id = id;
+    }
+
     public UUID getId() { return id; }
     public String getUsername() { return username; }
     public String getEmail() { return email; }

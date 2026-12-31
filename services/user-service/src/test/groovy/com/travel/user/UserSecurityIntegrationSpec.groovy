@@ -128,7 +128,7 @@ class UserSecurityIntegrationSpec extends Specification {
         def id = UUID.randomUUID()
         def adminToken = token(ADMIN_ID, 'ADMIN', 900)
         authServiceClient.nextCredentials =
-                new CredentialsResponse(id, 'alice', Role.MANAGER, true)
+                new CredentialsResponse(id, 'alice', Role.TRAVELER, true)
 
         when:
         mockMvc.perform(post('/api/users')
@@ -139,8 +139,11 @@ class UserSecurityIntegrationSpec extends Specification {
                         password: 'Password123!',
                         name: 'Alice',
                         email: 'alice@example.com',
-                        role: 'MANAGER',
-                        gender: 'FEMALE'
+                        gender: 'FEMALE',
+                        firstName: 'Alice',
+                        lastName: 'Example',
+                        address: '1 Main Street',
+                        phone: '+15550000000'
                 ])))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath('$.id').value(id.toString()))
@@ -152,7 +155,7 @@ class UserSecurityIntegrationSpec extends Specification {
                 username: 'alice',
                 email: 'alice@example.com',
                 password: 'Password123!',
-                role: Role.MANAGER,
+                role: Role.TRAVELER,
                 gender: Gender.FEMALE,
                 authorizationHeader: 'Bearer ' + adminToken
         ]]

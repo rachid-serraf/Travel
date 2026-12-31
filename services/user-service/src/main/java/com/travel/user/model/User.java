@@ -55,4 +55,20 @@ public class User {
         this.email = email;
         this.gender = gender;
     }
+
+    public User(UUID id, String name, String email) {
+        this(id, name, name, name, email, Gender.FEMALE, "Not provided", "Not provided");
+    }
+
+    public User(UUID id, String firstName, String lastName, String name, String email,
+            Gender gender, String address, String phone) {
+        this.id = id;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.name = name;
+        this.email = email;
+        this.gender = gender;
+        this.address = address;
+        this.phone = phone;
+    }
 }

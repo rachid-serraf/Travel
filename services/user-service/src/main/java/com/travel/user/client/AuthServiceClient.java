@@ -31,6 +31,22 @@ public class AuthServiceClient {
         return createCredentials(username, password, role, email, Gender.FEMALE, authorizationHeader);
     }
 
+    public CredentialsResponse createCredentials(String username, String password, String email,
+            Gender gender, String authorizationHeader) {
+        return createCredentials(username, password, Role.TRAVELER, email, gender, authorizationHeader);
+    }
+
+    public void updateCredentials(UUID id, String email, Gender gender, String authorizationHeader) {
+        try {
+            restClient.put().uri("/api/internal/credentials/{id}")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
+                    .body(new UpdateCredentialsCommand(email, gender)).retrieve().toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            throw mapError(ex);
+        }
+    }
+
     public CredentialsResponse createCredentials(String username, String password, Role role, String email,
             Gender gender, String authorizationHeader) {
         try {
@@ -79,4 +95,5 @@ public class AuthServiceClient {
     }
 
     private record CreateCredentialsCommand(String username, String password, Role role, String email, Gender gender) {}
+    private record UpdateCredentialsCommand(String email, Gender gender) {}
 }

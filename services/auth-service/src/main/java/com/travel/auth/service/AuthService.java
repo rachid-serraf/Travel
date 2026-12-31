@@ -5,6 +5,7 @@ import com.travel.auth.dto.CredentialResponse;
 import com.travel.auth.dto.LoginRequest;
 import com.travel.auth.dto.RefreshRequest;
 import com.travel.auth.dto.TokenResponse;
+import com.travel.auth.dto.UpdateCredentialRequest;
 import com.travel.auth.exception.AccountDisabledException;
 import com.travel.auth.exception.AuthUserNotFoundException;
 import com.travel.auth.exception.BadCredentialsException;
@@ -119,6 +120,15 @@ public class AuthService {
         user.setEnabled(false);
         userRepository.save(user);
         refreshTokenRepository.revokeAllByUserId(id);
+    }
+
+    @Transactional
+    public void updateCredentials(UUID id, UpdateCredentialRequest request) {
+        AuthUser user = userRepository.findById(id)
+                .orElseThrow(() -> new AuthUserNotFoundException(id));
+        user.setEmail(request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT));
+        user.setGender(request.gender());
+        userRepository.save(user);
     }
 
     @Transactional

@@ -1,4 +1,8 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize } from 'rxjs';
+import { ToastService } from '../../core/services/notifications/toast.service';
 import { AppShellComponent } from '../../shared/components/app-shell/app-shell';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header';
 
@@ -19,12 +23,14 @@ interface Metric {
 }
 
 interface UserRow {
+  id: string;
+  firstName: string;
+  lastName: string;
   name: string;
   email: string;
-  role: 'Admin' | 'Traveler';
-  trips: string;
-  payments: string;
-  cascade: string;
+  gender: 'FEMALE' | 'MALE';
+  address: string;
+  phone: string;
 }
 
 interface TravelRow {
@@ -57,11 +63,32 @@ interface ModalState {
 
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [AppShellComponent, PageHeaderComponent],
+  imports: [AppShellComponent, PageHeaderComponent, ReactiveFormsModule],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.scss',
 })
 export class AdminDashboardComponent {
+  private readonly http = inject(HttpClient);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  private readonly toast = inject(ToastService);
+  readonly loadingUsers = signal(false);
+  readonly savingUser = signal(false);
+  readonly deletingUser = signal(false);
+  readonly userDialog = signal(false);
+  readonly editingUser = signal<UserRow | null>(null);
+  readonly pendingDelete = signal<UserRow | null>(null);
+  readonly users = signal<readonly UserRow[]>([]);
+  readonly userForm = this.fb.group({
+    username: ['', [Validators.required, Validators.minLength(3)]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
+    firstName: ['', Validators.required],
+    lastName: ['', Validators.required],
+    name: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    gender: ['FEMALE' as 'FEMALE' | 'MALE', Validators.required],
+    address: ['', Validators.required],
+    phone: ['', Validators.required],
+  });
   readonly tabs: readonly EntityTabConfig[] = [
     { key: 'users', label: 'Users & Travelers', icon: 'group', actionLabel: 'Add user' },
     { key: 'travels', label: 'Travels', icon: 'flight_takeoff', actionLabel: 'Add travel' },
@@ -75,7 +102,7 @@ export class AdminDashboardComponent {
 
   readonly activeTab = signal<EntityTab>('users');
   readonly activeTabConfig = computed<EntityTabConfig>(
-    () => this.tabs.find((tab) => tab.key === this.activeTab()) ?? this.tabs[0]!,
+    () => this.tabs.find((tab) => tab.key === this.activeTab()) ?? this.tabs[0]!
   );
   readonly modal = signal<ModalState | null>(null);
 
@@ -106,32 +133,119 @@ export class AdminDashboardComponent {
     },
   ];
 
-  readonly users: readonly UserRow[] = [
-    {
-      name: 'Elena Rostova',
-      email: 'elena.rostova@triprise.io',
-      role: 'Admin',
-      trips: '2 trips',
-      payments: 'Stripe, PayPal',
-      cascade: '2 travels and 2 payment methods in PostgreSQL & Neo4j',
-    },
-    {
-      name: 'Marcus Vance',
-      email: 'm.vance@traveler.org',
-      role: 'Traveler',
-      trips: '3 trips',
-      payments: 'Stripe',
-      cascade: '3 travels and 1 payment method in PostgreSQL & Neo4j',
-    },
-    {
-      name: 'Sora Takahashi',
-      email: 'sora.t@traveler.org',
-      role: 'Traveler',
-      trips: '1 trip',
-      payments: 'PayPal',
-      cascade: '1 travel and 1 payment method in PostgreSQL & Neo4j',
-    },
-  ];
+  constructor() {
+    this.loadUsers();
+  }
+
+  loadUsers(): void {
+    this.loadingUsers.set(true);
+    this.http
+      .get<UserRow[]>('/api/users')
+      .pipe(finalize(() => this.loadingUsers.set(false)))
+      .subscribe({
+        next: (users) => this.users.set(users),
+        error: () => this.toast.showError('Could not load users.'),
+      });
+  }
+
+  openCreateModal(): void {
+    if (this.activeTab() !== 'users') {
+      this.modal.set({
+        title: this.activeTabConfig().actionLabel,
+        body: 'This record type is not available here yet.',
+        destructive: false,
+      });
+      return;
+    }
+    this.editingUser.set(null);
+    this.userForm.reset({
+      username: '',
+      password: '',
+      firstName: '',
+      lastName: '',
+      name: '',
+      email: '',
+      gender: 'FEMALE',
+      address: '',
+      phone: '',
+    });
+    this.userForm.controls.username.enable();
+    this.userForm.controls.password.enable();
+    this.userForm.controls.username.setValidators([Validators.required, Validators.minLength(3)]);
+    this.userForm.controls.password.setValidators([Validators.required, Validators.minLength(8)]);
+    this.userForm.controls.username.updateValueAndValidity();
+    this.userForm.controls.password.updateValueAndValidity();
+    this.userDialog.set(true);
+  }
+
+  openEditUser(user: UserRow): void {
+    this.editingUser.set(user);
+    this.userForm.reset({
+      username: '',
+      password: '',
+      firstName: user.firstName,
+      lastName: user.lastName,
+      name: user.name,
+      email: user.email,
+      gender: user.gender,
+      address: user.address,
+      phone: user.phone,
+    });
+    this.userForm.controls.username.clearValidators();
+    this.userForm.controls.password.clearValidators();
+    this.userForm.controls.username.updateValueAndValidity();
+    this.userForm.controls.password.updateValueAndValidity();
+    this.userForm.controls.username.disable();
+    this.userForm.controls.password.disable();
+    this.userDialog.set(true);
+  }
+
+  saveUser(): void {
+    this.userForm.markAllAsTouched();
+    if (this.userForm.invalid) return;
+    this.savingUser.set(true);
+    const value = this.userForm.getRawValue();
+    const user = this.editingUser();
+    const request = user
+      ? this.http.put<UserRow>(`/api/users/${user.id}`, {
+          firstName: value.firstName,
+          lastName: value.lastName,
+          name: value.name,
+          email: value.email,
+          gender: value.gender,
+          address: value.address,
+          phone: value.phone,
+        })
+      : this.http.post<UserRow>('/api/users', value);
+    request.pipe(finalize(() => this.savingUser.set(false))).subscribe({
+      next: () => {
+        this.userDialog.set(false);
+        this.toast.showSuccess(user ? 'User updated.' : 'User created.');
+        this.loadUsers();
+      },
+      error: (error) => {
+        console.log(error);
+        this.toast.showError('Could not save the user. Check the details and try again.');
+      },
+    });
+  }
+
+  confirmDeleteUser(): void {
+    const user = this.pendingDelete();
+    if (!user) return;
+    this.deletingUser.set(true);
+    this.http
+      .delete(`/api/users/${user.id}`)
+      .pipe(finalize(() => this.deletingUser.set(false)))
+      .subscribe({
+        next: () => {
+          this.pendingDelete.set(null);
+          this.toast.showSuccess('User deleted.');
+          this.loadUsers();
+        },
+        error: () => this.toast.showError('Could not delete the user.'),
+      });
+  }
 
   readonly travels: readonly TravelRow[] = [
     {
@@ -181,14 +295,6 @@ export class AdminDashboardComponent {
 
   selectTab(tab: EntityTab): void {
     this.activeTab.set(tab);
-  }
-
-  openCreateModal(): void {
-    this.modal.set({
-      title: this.activeTabConfig().actionLabel,
-      body: 'Create a new record with automatic validation and PostgreSQL + Neo4j synchronization.',
-      destructive: false,
-    });
   }
 
   openEdit(entity: string, name: string): void {
