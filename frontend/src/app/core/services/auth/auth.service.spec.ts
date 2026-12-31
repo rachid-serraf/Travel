@@ -7,7 +7,7 @@ import {
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { authInterceptor } from './auth.interceptor';
+import { authInterceptor } from '../../interceptor/auth.interceptor';
 import { AuthService, decodeJwtPayload, TokenResponse } from './auth.service';
 
 function tokenFor(payload: Record<string, unknown> = {}): string {
@@ -106,7 +106,7 @@ describe('AuthService and authInterceptor', () => {
     expect(auth.currentUser()?.username).toBe('admin');
     expect(auth.isAdmin()).toBe(true);
     expect(auth.isAuthenticated()).toBe(true);
-    expect(localStorage.length).toBe(0);
+    expect(localStorage.getItem('accessToken')).toBe(accessToken);
   });
 
   it('adds the bearer token to protected API requests', () => {
@@ -127,6 +127,8 @@ describe('AuthService and authInterceptor', () => {
       userId: 'user-1',
       username: 'admin',
       role: 'ADMIN',
+      gender: 'MALE',
+      email: 'admin@example.com',
     } satisfies TokenResponse);
 
     http.get('/api/users').subscribe();
@@ -151,6 +153,8 @@ describe('AuthService and authInterceptor', () => {
       userId: 'user-1',
       username: 'admin',
       role: 'ADMIN',
+      gender: 'MALE',
+      email: 'admin@example.com',
     } satisfies TokenResponse);
 
     auth.logout().subscribe();

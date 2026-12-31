@@ -1,4 +1,4 @@
-.PHONY: up down db-up db-down services-up services-down frontend frontend-deps help
+.PHONY: up down db-up db-down services-up services-down frontend frontend-deps test test-front test-back help
 
 COMPOSE ?= docker compose
 SERVICES_DIR := services
@@ -12,7 +12,10 @@ help:
 		'db-down         Stop PostgreSQL and Neo4j' \
 		'services-up     Start all Spring Boot services' \
 		'services-down  Stop all Spring Boot services' \
-		'frontend        Run the Angular frontend'
+		'frontend        Run the Angular frontend' \
+		'test-front      Run frontend tests once' \
+		'test-back       Run backend tests' \
+		'test            Run frontend and backend tests'
 
 db-up:
 	$(COMPOSE) up -d postgres neo4j
@@ -33,6 +36,14 @@ frontend-deps: frontend/node_modules/.package-lock.json
 
 frontend: frontend-deps
 	cd $(FRONTEND_DIR) && npm start
+
+test-front: frontend-deps
+	cd $(FRONTEND_DIR) && npm run test:ci
+
+test-back:
+	cd $(SERVICES_DIR) && ./gradlew test
+
+test: test-front test-back
 
 up: db-up services-up frontend
 
