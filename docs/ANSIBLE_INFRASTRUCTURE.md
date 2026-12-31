@@ -1,71 +1,39 @@
 # Ansible infrastructure
 
-Playbooks for the Travel DevOps stack:
+Playbooks for the worker VM (`k3s-worker`, amd64): a local VirtualBox VM with Tailscale and an optional k3s agent. DevOps tools are set up manually, not automated here.
 
-- **Oracle Cloud controller** (`oracle-cloud`, arm64): k3s server, Jenkins, SonarQube, Vault.
-- **Worker node** (`k3s-worker`, amd64): a local VirtualBox VM joined to the k3s cluster over Tailscale.
+## How to run
 
-Everything in this directory is portable across Ubuntu hosts. Machine-specific values live in `inventory.ini` (gitignored) and can be overridden with `-e`.
+### Prerequisites
 
-## Files
+On the Ubuntu machine that will host the VM:
 
-| File | Purpose |
-| --- | --- |
-| `cloud.yml` | Installs k3s server on the cloud controller. |
-| `tailscale.yml` | Installs Tailscale on the `cloud` and `k8s` groups. |
-| `cluster.yml` | Configures the controller (`node-ip` / `flannel-iface`) and joins `k8s` workers as k3s agents. |
-| `devops.yml` | Deploys the Docker stack on the controller (Vault, Jenkins, SonarQube, Sonar PostgreSQL). |
-| `provision-worker.yml` | Creates the VirtualBox worker VM, autoinstalls Ubuntu, installs Tailscale, logs in interactively, and joins k3s. |
-| `retire-host-worker.yml` | Drains/deletes the old `ner` node and removes `k3s-agent` from the host. |
-| `tasks/tailscale.yml` | Shared Tailscale repository/package install and optional interactive login. |
-| `tasks/k3s-agent.yml` | Shared worker join logic: swap off, token lookup, k3s agent install, `Ready` wait. |
-| `templates/user-data.j2` | Cloud-init autoinstall config for the VM. |
-| `templates/meta-data.j2` | Cloud-init NoCloud metadata (instance id + hostname). |
-| `vars/worker-vm.yml` | Portable defaults for the VM (name, CPU, RAM, disk, ISO, key paths, k3s version). |
-| `inventory.ini.example` | Template inventory committed to git. |
-| `inventory.ini` | Real inventory (gitignored): cloud IP, SSH key, worker connection. |
-
-## Prerequisites
-
-On the machine that runs `provision-worker.yml`:
-
-- Ubuntu with hardware virtualization enabled (`/dev/kvm` or `vmx`/`svm`).
+- Hardware virtualization enabled (`/dev/kvm` or `vmx`/`svm`).
 - Ansible installed (`ansible-playbook`).
-- VirtualBox (`VBoxManage`) and `xorriso`/`curl`. The playbook installs them if missing when `vm_install_host_packages=true` (default).
-- The SSH key for `oracle-cloud` configured in `inventory.ini`.
-- `oracle-cloud` already provisioned with k3s server + Tailscale, and the Tailscale network reachable.
+- VirtualBox (`VBoxManage`) and `xorriso`/`curl`. `provision-worker.yml` installs them if missing when `vm_install_host_packages=true` (default).
 
-On the cloud controller, the expected bootstrap order for a fresh server is:
+Create the inventory file (gitignored):
 
 ```bash
 cd infra/ansible
-
-ansible-playbook -i inventory.ini cloud.yml
-ansible-playbook -i inventory.ini tailscale.yml --limit oracle-cloud
-# Log in Tailscale on the controller if not already done:
-#   ssh -i ~/.ssh/ssh-key-2026-12-10.key ubuntu@<cloud-ip> 'sudo tailscale up'
-ansible-playbook -i inventory.ini cluster.yml --limit oracle-cloud
-ansible-playbook -i inventory.ini devops.yml
+cp inventory.ini.example inventory.ini
+# edit inventory.ini if needed
 ```
 
-`--limit oracle-cloud` is needed before the worker VM exists so `k8s`-targeted plays do not try to reach `127.0.0.1:2222`.
-
-## Create the worker VM
-
-Run from `infra/ansible` on the Ubuntu machine that will host the VM:
+### 1. Create the worker VM
 
 ```bash
 ansible-playbook -i inventory.ini provision-worker.yml
 ```
 
-To reuse an ISO that is already on disk instead of downloading one:
+With an ISO already on disk:
 
 ```bash
 ansible-playbook -i inventory.ini provision-worker.yml \
   -e "vm_iso_path=$HOME/.cache/ansible-vm/ubuntu-24.04.3-live-server-amd64.iso"
 ```
 
-On a different Ubuntu machine, omit `vm_iso_path`: the playbook downloads Ubuntu 24.04.3 Server to `~/.cache/ansible-vm/` and verifies its SHA-256 checksum.
+Otherwise the playbook downloads Ubuntu 24.04.3 Server to `~/.cache/ansible-vm/` and verifies its SHA-256 checksum.
 
 The play pauses and prints a Tailscale login URL:
 
@@ -74,33 +42,98 @@ Open this URL in a browser to authorize the worker VM: https://login.tailscale.c
 Approve the Tailscale login in your browser, then press Enter to continue
 ```
 
-Approve it in a browser, press Enter, and the play continues: it disables swap, joins k3s using the controller's node token, and waits until `k3s-worker` is `Ready`.
+Approve it in a browser, press Enter, and the play continues. Without `k3s_url`/`k3s_token` the k3s join is skipped.
 
-Verify from the controller:
+### 2. Join an existing k3s server (optional)
+
+Use the server's Tailscale IP and its node token:
 
 ```bash
-ssh -i ~/.ssh/ssh-key-2026-12-10.key ubuntu@<cloud-ip> \
-  'sudo k3s kubectl get nodes -o wide'
+ansible-playbook -i inventory.ini provision-worker.yml \
+  -e k3s_url=https://<server-tailscale-ip>:6443 \
+  -e 'k3s_token=<server-node-token>'
 ```
 
-Expected: `instance-20261210-1906` (arm64) and `k3s-worker` (amd64), both `Ready`.
+Get them from the k3s server:
 
-## Retire the old host node
+```bash
+tailscale ip -4
+sudo cat /var/lib/rancher/k3s/server/node-token
+```
 
-Only after `k3s-worker` is `Ready`:
+### 3. Run only specific steps (tags)
+
+Available tags: `k3s`, `tailscale`, `worker`.
+
+```bash
+# k3s agent only, against the existing k3s-worker from inventory (skips VM provisioning)
+ansible-playbook -i inventory.ini provision-worker.yml \
+  -e k3s_url=https://<server-tailscale-ip>:6443 \
+  -e 'k3s_token=<server-node-token>' \
+  --tags k3s
+
+# Tailscale only
+ansible-playbook -i inventory.ini provision-worker.yml --tags tailscale
+
+# Wait for cloud-init only
+ansible-playbook -i inventory.ini provision-worker.yml --tags worker
+```
+
+Other useful flags:
+
+```bash
+# List task names and tags
+ansible-playbook -i inventory.ini provision-worker.yml --list-tasks
+
+# Start at a named task (tasks are statically imported; earlier registered vars may be missing)
+ansible-playbook -i inventory.ini provision-worker.yml --start-at-task="Install the k3s agent"
+
+# Confirm each task interactively
+ansible-playbook -i inventory.ini provision-worker.yml --step
+
+# Limit to one inventory host
+ansible-playbook -i inventory.ini provision-worker.yml --limit k3s-worker --tags k3s
+```
+
+### 4. SSH into the VM
+
+```bash
+ssh -i ~/.ssh/k3s-worker.key -p 2222 worker@127.0.0.1
+```
+
+### 5. Retire the old host node
 
 ```bash
 ansible-playbook -i inventory.ini retire-host-worker.yml -K
 ```
 
-This:
+This stops/disables `k3s-agent` on the local host, runs `/usr/local/bin/k3s-agent-uninstall.sh` if present, and leaves local Tailscale running unless `-e retire_host_tailscale_down=true` is passed. `-K` is needed because local `sudo` requires your password.
 
-1. Drains and deletes node `ner` from k3s.
-2. Stops/disables `k3s-agent` on the local host.
-3. Runs `/usr/local/bin/k3s-agent-uninstall.sh` if present.
-4. Leaves local Tailscale running by default. To also bring it down, pass `-e retire_host_tailscale_down=true`.
+### 6. Deploy services to k3s
 
-The old host is `hosts: localhost`; `-K` is needed because local `sudo` requires your password.
+`deploy.yml` runs against the `cloud` inventory group (`devops-lab`) and calls `kubectl` there. It applies the manifests in `infra/k8s/`, swaps the image tag, waits for each rollout, and attempts a rollback on failure.
+
+```bash
+ansible-playbook -i inventory.ini deploy.yml \
+  -e '{"image_tag":"v1","services":["user-service","frontend"]}'
+```
+
+Images must be pushed to GHCR and include `linux/amd64` for `k3s-worker`. Full build, push, verification, and troubleshooting commands are in [RUN_COMMANDS.md](RUN_COMMANDS.md#kubernetes-deployment-k3s).
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `provision-worker.yml` | Creates the VirtualBox worker VM, autoinstalls Ubuntu, installs Tailscale, logs in interactively, and optionally joins k3s. |
+| `deploy.yml` | Applies `infra/k8s/*.yaml` to k3s on the `cloud` host, waits for rollouts, and rolls back on failure. |
+| `retire-host-worker.yml` | Removes `k3s-agent` from the local host. |
+| `tasks/tailscale.yml` | Tailscale repository/package install and optional interactive login. |
+| `tasks/k3s-agent.yml` | Worker join logic: swap off, k3s agent install, service active wait. |
+| `templates/user-data.j2` | Cloud-init autoinstall config for the VM. |
+| `templates/meta-data.j2` | Cloud-init NoCloud metadata (instance id + hostname). |
+| `vars/worker-vm.yml` | Defaults for the VM (name, CPU, RAM, disk, ISO, key paths, k3s version). |
+| `inventory.ini.example` | Template inventory committed to git. |
+| `inventory.ini` | Real inventory (gitignored): worker connection. |
 
 ## Configuration variables
 
@@ -123,8 +156,7 @@ Defaults are in `vars/worker-vm.yml`. Override with `-e key=value` or edit the f
 | `vm_iso_checksum` | `sha256:...` | Checksum used for downloads; empty disables checking. |
 | `vm_install_host_packages` | `true` | Install `virtualbox`, kernel headers, `xorriso`, `curl` on the host if missing. |
 | `vm_boot_timeout` | `1800` | Seconds to wait for SSH after starting the VM. |
-| `k3s_controller_host` | `oracle-cloud` | Inventory host used to fetch the node token and controller Tailscale IP. |
-| `k3s_version` | `v1.37.4+k3s1` | Must match the controller's k3s version. |
+| `k3s_version` | `v1.37.4+k3s1` | Must match the k3s server version. |
 
 Examples:
 
@@ -159,34 +191,35 @@ Ubuntu Server detects the `CIDATA` seed ISO and runs the autoinstall in `templat
 - adds a passwordless sudoers rule for Ansible (`/etc/sudoers.d/90-ansible-user`),
 - installs `curl` and `ca-certificates`.
 
-### Play 2: worker configuration (`hosts: worker_vm`)
+### Play 2: worker configuration (`hosts: worker_vm:k8s`)
 
-1. Waits for `cloud-init status --wait`.
-2. Installs Tailscale from the official Ubuntu repository.
+Play 2 targets `worker_vm:k8s` so it still works with `--tags k3s` against the `k3s-worker` entry in `inventory.ini` without running Play 1.
+
+1. Waits for `cloud-init status --wait` (`worker` tag).
+2. Installs Tailscale from the official Ubuntu repository (`tailscale` tag).
 3. If not already logged in, starts `tailscale up --hostname k3s-worker` in the background, prints the login URL, pauses for browser approval, and waits until `tailscale ip -4` succeeds.
-4. Disables swap (`swapoff -a` and comments swap entries in `/etc/fstab`) because kubelet expects swap off.
-5. Fetches the k3s node token from `/var/lib/rancher/k3s/server/node-token` on the controller via `delegate_to` (`no_log: true`), and gets the controller's Tailscale IP.
+4. Disables swap (`swapoff -a` and comments swap entries in `/etc/fstab`) because kubelet expects swap off (`k3s` tag).
+5. Requires `k3s_url` and `k3s_token` (passed with `-e` or set in inventory).
 6. Downloads `https://get.k3s.io` and installs the agent with:
-   - `K3S_URL=https://<controller-tailscale-ip>:6443`
-   - `K3S_TOKEN=<token>`
+   - `K3S_URL={{ k3s_url }}`
+   - `K3S_TOKEN={{ k3s_token }}`
    - `INSTALL_K3S_VERSION={{ k3s_version }}`
    - `INSTALL_K3S_EXEC="agent --node-ip <vm-tailscale-ip> --flannel-iface tailscale0"`
-7. Waits from the controller until the node reports `Ready=True`.
+7. Waits until the local `k3s-agent` service reports `active`.
 
 ## Important concepts
 
 ### Tailscale as the cluster network
 
-Both the Oracle controller and the local VM are behind NAT. Tailscale gives each node a stable private `100.x.y.z` address reachable without opening public ports. k3s is configured with:
+Tailscale gives each node a stable private `100.x.y.z` address reachable without opening public ports. k3s is configured with:
 
-- controller: `node-ip: <controller-tailscale-ip>`, `flannel-iface: tailscale0`
 - worker: `--node-ip <worker-tailscale-ip>`, `--flannel-iface tailscale0`
 
 All k3s API and pod traffic between nodes uses the Tailscale interface. The VirtualBox NAT SSH forward is only for Ansible to reach the guest from the host loopback; it is not used by Kubernetes.
 
 ### Why a VM instead of running k3s on the host
 
-The host PC is a workstation: sleeping/rebooting it, installing Docker/Python/Java, or changing its network directly affects the cluster. A dedicated VM isolates the Kubernetes node, can be recreated from Ansible, and keeps the cluster topology clean (cloud controller + one worker). The VM still runs on the host's hardware; it is not a replacement for a second physical server.
+The host PC is a workstation: sleeping/rebooting it, installing Docker/Python/Java, or changing its network directly affects the node. A dedicated VM isolates the node, can be recreated from Ansible, and keeps host state clean. The VM still runs on the host's hardware; it is not a replacement for a second physical server.
 
 ### Cloud-init NoCloud + autoinstall
 
@@ -200,33 +233,34 @@ The host PC is a workstation: sleeping/rebooting it, installing Docker/Python/Ja
   ```bash
   VBoxManage controlvm k3s-worker poweroff
   VBoxManage unregistervm k3s-worker --delete
-  # On the controller:
-  # sudo k3s kubectl delete node k3s-worker
   ```
-  Then run `provision-worker.yml` again.
+  Then run `provision-worker.yml` again. If the old node was joined to k3s, remove it on the server with `sudo k3s kubectl delete node k3s-worker`.
 
 ### k3s agent without Docker
 
 k3s bundles `containerd`, `kubectl`, `crictl`, and `ctr`; the worker does not need Docker. The agent version is pinned to `k3s_version` because k3s requires server and agent versions to be compatible.
 
-### Architecture mismatch warning
-
-The Oracle controller is **arm64**; the local VirtualBox VM is **amd64**. Images built by Jenkins on the controller default to `linux/arm64` and will not run on the amd64 worker. When deploying application images to the VM:
-
-- build multi-arch or amd64 images with `docker buildx build --platform linux/amd64 ...`,
-- make the image available to the worker (push to a registry and pull, or `docker save` + `sudo k3s ctr images import` on the VM),
-- if manifests pin `nodeSelector: kubernetes.io/hostname: ner`, update it to `k3s-worker` or remove the pin.
-
 ### Secrets and repository safety
 
-- `inventory.ini` is gitignored and holds the real cloud IP and key path.
+- `inventory.ini` is gitignored and holds the worker connection details.
 - `inventory.ini.example` only has placeholders.
 - `~/.ssh/k3s-worker.key` and `~/.ssh/k3s-worker.key.pub` are local runtime artifacts; never commit them.
 - The cloud-init seed ISO contains the hashed console password and the VM public key; it lives in the VM folder and is not in the repository.
-- The k3s join token is read with `no_log: true` and the agent install task is also `no_log: true`.
+- The k3s agent install task is `no_log: true`; pass `k3s_token` via inventory or `-e` instead of committing it.
 - Tailscale uses interactive browser login, so no Tailscale auth key is stored in Ansible.
 
 ## Troubleshooting
+
+### `REMOTE HOST IDENTIFICATION HAS CHANGED` / host key changed
+
+The VM was recreated, so its SSH host key changed while `known_hosts` still has the old one. Remove the old entries:
+
+```bash
+ssh-keygen -f "$HOME/.ssh/known_hosts" -R '[localhost]:2222'
+ssh-keygen -f "$HOME/.ssh/known_hosts" -R '[127.0.0.1]:2222'
+```
+
+Then retry the SSH/Ansible command.
 
 ### `VBoxManage` not available / permission denied
 
@@ -261,7 +295,7 @@ ssh -i ~/.ssh/k3s-worker.key -p 2222 worker@127.0.0.1
 sudo tailscale up --hostname k3s-worker
 ```
 
-### `k3s-worker` not becoming Ready
+### `k3s-agent` not active / node not Ready
 
 On the VM:
 
@@ -270,14 +304,14 @@ sudo journalctl -u k3s-agent -f
 sudo tailscale status
 ```
 
-On the controller:
+On the k3s server:
 
 ```bash
 sudo k3s kubectl get nodes -o wide
 sudo k3s kubectl describe node k3s-worker
 ```
 
-Common causes: controller not reachable over Tailscale, token mismatch, swap still enabled, or k3s version mismatch.
+Common causes: k3s server not reachable over Tailscale, token mismatch, swap still enabled, or k3s version mismatch.
 
 ### Port 2222 already in use
 
@@ -287,7 +321,7 @@ Pick another host port:
 ansible-playbook -i inventory.ini provision-worker.yml -e vm_ssh_port=2224
 ```
 
-Update `inventory.ini` to match if you use `cluster.yml` separately.
+Update `inventory.ini` to match if you run `--tags k3s`/`--tags tailscale` against the existing VM.
 
 ### Local host `sudo` password prompt
 

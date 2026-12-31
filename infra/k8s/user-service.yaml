@@ -40,6 +40,12 @@ spec:
             - name: DATABASE_PASSWORD
               valueFrom:
                 secretKeyRef: {name: postgres-credentials, key: password}
+            - name: AUTH_SERVICE_URI
+              value: http://auth-service:8081
+            - name: JWT_ISSUER
+              value: travel-auth
+            - name: JWT_JWK_SET_URI
+              value: http://auth-service:8081/.well-known/jwks.json
           startupProbe:        # gives Java time to start
             httpGet: {path: /actuator/health/liveness, port: 8082}
             periodSeconds: 5

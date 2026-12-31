@@ -116,6 +116,142 @@ cd services
 ./gradlew :payment-service:jibDockerBuild
 ```
 
+## Kubernetes deployment (k3s)
+
+Full deployment walkthrough (build/push, secrets, ingress, verification, troubleshooting): [DEPLOYMENT.md](DEPLOYMENT.md).
+
+Manifests live in `infra/k8s/`. `infra/ansible/deploy.yml` targets the `cloud` inventory group (`devops-lab`), replaces `travel/<service>:local` with `ghcr.io/rachid-serraf/travel-<service>:<image_tag>`, and waits for each rollout. If a rollout fails it runs `kubectl rollout undo` (only works when a previous revision exists).
+
+### Build and push images
+
+`k3s-worker` is `linux/amd64`, so the image manifest must include `linux/amd64`.
+
+Frontend (Angular built with nginx; Dockerfile builds Node natively via `$BUILDPLATFORM`):
+
+```sh
+docker buildx build --platform linux/amd64 \
+  -t ghcr.io/rachid-serraf/travel-frontend:v1 \
+  --push frontend
+```
+
+On the arm64 `devops-lab` host, enable amd64 emulation once if needed:
+
+```sh
+docker run --privileged --rm tonistiigi/binfmt --install amd64
+```
+
+For both architectures:
+
+```sh
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t ghcr.io/rachid-serraf/travel-frontend:v1 \
+  --push frontend
+```
+
+Backend services build a local image with Jib; tag and push it for the tag used in the deploy:
+
+```sh
+cd services
+./gradlew :user-service:jibDockerBuild
+docker tag travel/user-service:local ghcr.io/rachid-serraf/travel-user-service:v1
+docker push ghcr.io/rachid-serraf/travel-user-service:v1
+```
+
+### Deploy
+
+Run from the repo root or `infra/ansible`:
+
+```sh
+ansible-playbook -i infra/ansible/inventory.ini infra/ansible/deploy.yml \
+  -e '{"image_tag":"v1","services":["user-service","frontend"]}'
+```
+
+`image_tag` and `services` are required. `services` must match the manifest filenames in `infra/k8s/`.
+
+Apply the Ingress separately (it is not a Deployment/service rollout):
+
+```sh
+kubectl apply -f infra/k8s/travel-ingress.yaml
+```
+
+It uses the cluster's `nginx` IngressClass and routes `/api` and `/.well-known` to `api-gateway:8080`, everything else to `frontend:80`.
+
+### GHCR pull access
+
+If a package is public, no secret is needed. If private, create a pull secret and attach it to the namespace default ServiceAccount:
+
+```sh
+kubectl -n travel create secret docker-registry ghcr-pull \
+  --docker-server=ghcr.io \
+  --docker-username=rachid-serraf \
+  --docker-password=<YOUR_GHCR_PAT>
+
+kubectl -n travel patch serviceaccount default \
+  -p '{"imagePullSecrets":[{"name":"ghcr-pull"}]}'
+```
+
+If a public package previously had a broken secret reference, remove it:
+
+```sh
+kubectl -n travel patch serviceaccount default --type=json \
+  -p='[{"op":"remove","path":"/imagePullSecrets"}]'
+```
+
+### Application secrets
+
+`auth-service` reads optional secrets `auth-credentials` (keys `username`, `password`) and `jwt-keys` (keys `private-key`, `public-key`). If `jwt-keys` is absent it generates an ephemeral key pair; if `auth-credentials` is absent no initial admin is created.
+
+```sh
+kubectl -n travel create secret generic auth-credentials \
+  --from-literal=username=admin \
+  --from-literal=password='<strong-admin-password>'
+
+# Optional stable JWT signing keys (base64 DER/PEM values, same format as .env)
+kubectl -n travel create secret generic jwt-keys \
+  --from-literal=private-key="$(grep '^JWT_PRIVATE_KEY=' .env | cut -d= -f2-)" \
+  --from-literal=public-key="$(grep '^JWT_PUBLIC_KEY=' .env | cut -d= -f2-)"
+```
+
+`payment-service` reads optional `payment-credentials` keys `stripe-secret-key`, `paypal-client-id`, `paypal-client-secret`. Restart deployments after creating/updating secrets:
+
+```sh
+kubectl -n travel rollout restart deployment/auth-service deployment/payment-service
+```
+
+### Verify
+
+```sh
+kubectl -n travel get pods -o wide
+kubectl -n travel rollout status deployment/user-service
+kubectl -n travel logs -f deployment/user-service
+```
+
+Health check through port-forward:
+
+```sh
+kubectl -n travel port-forward svc/user-service 18082:8082
+# another terminal:
+curl -i http://127.0.0.1:18082/actuator/health
+```
+
+Frontend:
+
+```sh
+kubectl -n travel port-forward svc/frontend 18080:80
+# another terminal:
+curl -i http://127.0.0.1:18080/
+curl -i http://127.0.0.1:18080/healthz
+```
+
+Ingress Controller routing: `/` -> `frontend:80`, `/api` and `/.well-known` -> `api-gateway:8080`.
+
+### Troubleshooting
+
+- `ImagePullBackOff` with `401 Unauthorized`: GHCR package is private -> make it public or create `ghcr-pull` and attach it to the ServiceAccount.
+- `ImagePullBackOff` with `not found`: image/tag was not pushed to GHCR.
+- `no match for platform in manifest`: image was built for arm64 (e.g. on `devops-lab`) -> rebuild with `--platform linux/amd64`.
+- Rollout timed out: inspect `kubectl -n travel describe pod -l app=<service>` and `kubectl -n travel get events --sort-by=.lastTimestamp`. `rollout undo` fails on a first deploy because there is no previous revision.
+
 ## DevOps stack (Vault, Jenkins, SonarQube, Sonar PostgreSQL)
 
 ```sh

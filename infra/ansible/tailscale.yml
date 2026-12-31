@@ -1,6 +1,0 @@
-- name: Install Tailscale
-  hosts: cloud:k8s
-  become: true
-  tasks:
-    - name: Install Tailscale
-      ansible.builtin.include_tasks: tasks/tailscale.yml
