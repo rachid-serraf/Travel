@@ -37,6 +37,8 @@ subprojects {
         testImplementation 'org.objenesis:objenesis:3.4'
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
         testRuntimeOnly 'com.h2database:h2'
+        compileOnly 'org.projectlombok:lombok'
+        annotationProcessor 'org.projectlombok:lombok'
     }
 
     tasks.withType(Test).configureEach {

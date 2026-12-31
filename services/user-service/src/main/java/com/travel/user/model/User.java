@@ -11,12 +11,22 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Table(name = "users")
+@Getter
+@Setter
 public class User {
     @Id
     private UUID id;
+
+    @Column(nullable = false)
+    private String firstName;
+
+    @Column(nullable = false)
+    private String lastName;
 
     @NotBlank
     @Column(nullable = false)
@@ -31,11 +41,13 @@ public class User {
     @Enumerated(EnumType.STRING)
     private Gender gender;
 
-    protected User() {}
+    @Column(nullable = false)
+    private String address;
 
-    public User(UUID id, String name, String email) {
-        this(id, name, email, Gender.FEMALE);
-    }
+    @Column(nullable = false)
+    private String phone;
+
+    protected User() {}
 
     public User(UUID id, String name, String email, Gender gender) {
         this.id = id;
@@ -43,12 +55,4 @@ public class User {
         this.email = email;
         this.gender = gender;
     }
-
-    public UUID getId() { return id; }
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
-    public Gender getGender() { return gender; }
-    public void setGender(Gender gender) { this.gender = gender; }
 }
