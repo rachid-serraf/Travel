@@ -1,3 +1,22 @@
+# [localhost]
+#   ├─ 1. Tooling checks & optional apt installs (VBoxManage, linux-headers, xorriso, curl, ca-certificates)
+#   ├─ 2. Assert VBoxManage is available; create vm_dir/seed, SSH key dir, ISO cache dir
+#   ├─ 3. Generate ed25519 SSH key (if missing) & read .pub key into vm_ssh_pub
+#   ├─ 4. Ensure base Ubuntu ISO exists (stat -> optional get_url -> assert)
+#   ├─ 5. Patch ISO (only if vm_boot_iso_path doesn't exist):
+#   │       extract /boot/grub/grub.cfg -> inject `autoinstall` before `---` -> rebuild boot ISO
+#   ├─ 6. Check if VM exists (`VBoxManage showvminfo`)
+#   │     └─ If missing (vm_info.rc != 0):
+#   │          render user-data & meta-data -> pack CIDATA seed ISO -> createvm -> createmedium (VDI)
+#   │          -> modifyvm (BIOS, NAT, 127.0.0.1:vm_ssh_port -> :22) -> attach SATA disk & IDE ISOs
+#   ├─ 7. Start VM headless (if not already running) & retry SSH until ready (vm_boot_timeout / 10)
+#   └─ 8. add_host -> register guest in dynamic group `worker_vm`
+
+# [worker_vm over SSH]
+#   ├─ 9. cloud-init status --wait
+#   ├─ 10. include_tasks: tasks/tailscale.yml (tailscale_login_interactive: true)
+#   └─ 11. include_tasks: tasks/k3s-agent.yml (only if k3s_url & k3s_token are non-empty)
+
 - name: Provision a local VirtualBox worker VM
   hosts: localhost
   connection: local
@@ -430,8 +449,8 @@
         ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
         ansible_python_interpreter: /usr/bin/python3
 
-- name: Configure the worker VM and join the k3s cluster
-  hosts: worker_vm
+- name: Configure the worker VM and optionally join the k3s cluster
+  hosts: worker_vm:k8s
   become: true
   gather_facts: true
   vars_files:
@@ -441,11 +460,17 @@
       ansible.builtin.command: cloud-init status --wait
       changed_when: false
       failed_when: false
+      tags: [worker]
 
     - name: Install Tailscale and log in interactively
-      ansible.builtin.include_tasks: tasks/tailscale.yml
+      ansible.builtin.import_tasks: tasks/tailscale.yml
+      tags: [tailscale]
       vars:
         tailscale_login_interactive: true
 
     - name: Join the k3s cluster as an agent
-      ansible.builtin.include_tasks: tasks/k3s-agent.yml
+      ansible.builtin.import_tasks: tasks/k3s-agent.yml
+      tags: [k3s]
+      when:
+        - k3s_url is defined and k3s_url | length > 0
+        - k3s_token is defined and k3s_token | length > 0

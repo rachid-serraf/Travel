@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-service
+  namespace: travel
+spec:
+  selector:
+    app: payment-service
+  ports:
+    - port: 8084
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+  namespace: travel
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: payment-service
+          image: travel/payment-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8084
+          env:
+            - name: DATABASE_URL
+              value: jdbc:postgresql://postgres:5432/travel
+            - name: DATABASE_USERNAME
+              valueFrom:
+                secretKeyRef: {name: postgres-credentials, key: username}
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: postgres-credentials, key: password}
+            - name: JWT_ISSUER
+              value: travel-auth
+            - name: JWT_JWK_SET_URI
+              value: http://auth-service:8081/.well-known/jwks.json
+            - name: STRIPE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: payment-credentials
+                  key: stripe-secret-key
+                  optional: true
+            - name: PAYPAL_BASE_URL
+              value: https://api-m.sandbox.paypal.com
+            - name: PAYPAL_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: payment-credentials
+                  key: paypal-client-id
+                  optional: true
+            - name: PAYPAL_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: payment-credentials
+                  key: paypal-client-secret
+                  optional: true
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8084}
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8084}
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8084}
+          resources:
+            requests: {cpu: 100m, memory: 384Mi}
+            limits: {memory: 512Mi}

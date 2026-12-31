@@ -5,6 +5,8 @@ Backend services are under [services](services/README.md). The service modules u
 
 Authentication architecture, token/JWKS behavior, and refresh-token flow: [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md).
 
+Kubernetes/k3s deployment walkthrough: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Local infrastructure
 
 Copy [.env.example](.env.example) to `.env`, replace the development credentials, then start PostgreSQL and Neo4j:
