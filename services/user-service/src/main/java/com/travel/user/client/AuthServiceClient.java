@@ -44,12 +44,12 @@ public class AuthServiceClient {
         }
     }
 
-    public void updateCredentials(UUID id, String email, String authorizationHeader) {
+    public void updateCredentials(UUID id, String email, Role role, String authorizationHeader) {
         try {
             restClient.put().uri("/api/internal/credentials/{id}", id)
                     .contentType(MediaType.APPLICATION_JSON)
                     .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
-                    .body(new UpdateCredentialsCommand(email)).retrieve().toBodilessEntity();
+                    .body(new UpdateCredentialsCommand(email, role)).retrieve().toBodilessEntity();
         } catch (RestClientResponseException ex) {
             throw mapError(ex);
         }
@@ -102,5 +102,5 @@ public class AuthServiceClient {
     }
 
     private record CreateCredentialsCommand(String username, String password, Role role, String email) {}
-    private record UpdateCredentialsCommand(String email) {}
+    private record UpdateCredentialsCommand(String email, Role role) {}
 }

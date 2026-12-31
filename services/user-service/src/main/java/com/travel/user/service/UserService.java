@@ -73,7 +73,7 @@ public class UserService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
         }
         try {
-            authServiceClient.updateCredentials(id, request.email(), authorizationHeader);
+            authServiceClient.updateCredentials(id, request.email(), request.role(), authorizationHeader);
         } catch (IllegalStateException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, ex.getMessage(), ex);
         }

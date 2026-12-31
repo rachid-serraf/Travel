@@ -120,6 +120,7 @@ public class AuthService {
         AuthUser user = userRepository.findById(id)
                 .orElseThrow(() -> new AuthUserNotFoundException(id));
         user.setEmail(request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT));
+        user.setRole(request.role());
         userRepository.save(user);
     }
 
