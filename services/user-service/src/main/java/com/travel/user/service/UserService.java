@@ -1,6 +1,7 @@
 package com.travel.user.service;
 
 import com.travel.user.client.AuthServiceClient;
+import com.travel.user.dto.BootstrapProfileRequest;
 import com.travel.user.dto.CreateUserRequest;
 import com.travel.user.dto.UpdateUserRequest;
 import com.travel.user.dto.CredentialsResponse;
@@ -27,12 +28,10 @@ public class UserService {
         this.authServiceClient = authServiceClient;
     }
 
-    public List<UserResponse> findAll(String authorizationHeader) {
-        var rolesById = authServiceClient.findAllCredentials(authorizationHeader).stream()
-                .collect(java.util.stream.Collectors.toMap(CredentialsResponse::id, CredentialsResponse::role));
+    public List<UserResponse> findAll() {
         return userRepository.findAll().stream().map(user -> new UserResponse(user.getId(), user.getFirstName(),
                 user.getLastName(), user.getName(), user.getEmail(), user.getGender(), user.getAddress(),
-                user.getPhone(), rolesById.get(user.getId()))).toList();
+                user.getPhone(), user.getRole())).toList();
     }
 
     public User findById(UUID id) {
@@ -58,7 +57,8 @@ public class UserService {
 
         try {
             return userRepository.saveAndFlush(new User(credentials.id(), request.firstName(), request.lastName(),
-                    request.name(), request.email(), request.gender(), request.address(), request.phone()));
+                    request.name(), request.email(), request.gender(), request.role(), request.address(),
+                    request.phone()));
         } catch (RuntimeException ex) {
             authServiceClient.deleteCredentials(credentials.id(), authorizationHeader);
             throw new ResponseStatusException(
@@ -82,15 +82,16 @@ public class UserService {
         user.setName(request.name());
         user.setEmail(request.email());
         user.setGender(request.gender());
+        user.setRole(request.role());
         user.setAddress(request.address());
         user.setPhone(request.phone());
         return userRepository.save(user);
     }
 
-    public User createBootstrapProfile(com.travel.user.dto.BootstrapProfileRequest request) {
+    public User createBootstrapProfile(BootstrapProfileRequest request) {
         return userRepository.findById(request.id()).orElseGet(() -> userRepository.saveAndFlush(new User(
                 request.id(), request.firstName(), request.lastName(), request.name(), request.email(),
-                request.gender(), request.address(), request.phone())));
+                request.gender(), request.role(), request.address(), request.phone())));
     }
 
     public void delete(UUID id, String authorizationHeader) {
@@ -99,10 +100,7 @@ public class UserService {
             throw new AccessDeniedException("You cannot delete your own account");
         }
         User user = findById(id);
-        boolean targetIsAdmin = authServiceClient.findAllCredentials(authorizationHeader).stream()
-                .anyMatch(credentials -> credentials.id().equals(id)
-                        && credentials.role() == Role.ADMIN);
-        if (targetIsAdmin) {
+        if (user.getRole() == Role.ADMIN) {
             throw new AccessDeniedException("Administrator accounts cannot be deleted here");
         }
         authServiceClient.deleteCredentials(user.getId(), authorizationHeader);

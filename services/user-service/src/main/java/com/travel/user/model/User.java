@@ -1,6 +1,7 @@
 package com.travel.user.model;
 
 import com.travel.security.model.Gender;
+import com.travel.security.model.Role;
 import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
@@ -41,6 +42,11 @@ public class User {
     @Enumerated(EnumType.STRING)
     private Gender gender;
 
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(16) default 'TRAVELER'")
+    private Role role = Role.TRAVELER;
+
     @Column(nullable = false)
     private String address;
 
@@ -54,6 +60,7 @@ public class User {
         this.name = name;
         this.email = email;
         this.gender = gender;
+        this.role = Role.TRAVELER;
     }
 
     public User(UUID id, String name, String email) {
@@ -62,12 +69,18 @@ public class User {
 
     public User(UUID id, String firstName, String lastName, String name, String email,
             Gender gender, String address, String phone) {
+        this(id, firstName, lastName, name, email, gender, Role.TRAVELER, address, phone);
+    }
+
+    public User(UUID id, String firstName, String lastName, String name, String email,
+            Gender gender, Role role, String address, String phone) {
         this.id = id;
         this.firstName = firstName;
         this.lastName = lastName;
         this.name = name;
         this.email = email;
         this.gender = gender;
+        this.role = role;
         this.address = address;
         this.phone = phone;
     }

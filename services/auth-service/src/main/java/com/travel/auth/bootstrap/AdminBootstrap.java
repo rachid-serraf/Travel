@@ -75,7 +75,7 @@ public class AdminBootstrap implements CommandLineRunner {
                 userClient.post().uri("/api/users/bootstrap").contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", "Bearer " + jwtService.createAccessToken(admin))
                         .body(new BootstrapProfile(admin.getId(), firstName, lastName,
-                                firstName + " " + lastName, admin.getEmail(), Gender.MALE))
+                                firstName + " " + lastName, admin.getEmail(), Gender.MALE, Role.ADMIN))
                         .retrieve().toBodilessEntity();
                 return;
             } catch (org.springframework.web.client.ResourceAccessException ex) {
@@ -99,10 +99,10 @@ public class AdminBootstrap implements CommandLineRunner {
     }
 
     private record BootstrapProfile(java.util.UUID id, String firstName, String lastName,
-            String name, String email, Gender gender, String address, String phone) {
+            String name, String email, Gender gender, Role role, String address, String phone) {
         BootstrapProfile(java.util.UUID id, String firstName, String lastName, String name,
-                String email, Gender gender) {
-            this(id, firstName, lastName, name, email, gender, "Administrative office", "Not provided");
+                String email, Gender gender, Role role) {
+            this(id, firstName, lastName, name, email, gender, role, "Administrative office", "Not provided");
         }
     }
 }

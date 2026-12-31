@@ -31,8 +31,8 @@ public class UserController {
     }
 
     @GetMapping
-    public List<UserResponse> findAll(@RequestHeader("Authorization") String authorizationHeader) {
-        return userService.findAll(authorizationHeader);
+    public List<UserResponse> findAll() {
+        return userService.findAll();
     }
 
     @GetMapping("/{id}")

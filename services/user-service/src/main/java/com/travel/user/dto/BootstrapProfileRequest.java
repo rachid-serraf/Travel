@@ -1,6 +1,7 @@
 package com.travel.user.dto;
 
 import com.travel.security.model.Gender;
+import com.travel.security.model.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -13,5 +14,6 @@ public record BootstrapProfileRequest(
         @NotBlank String name,
         @NotBlank @Email String email,
         @NotNull Gender gender,
+        @NotNull Role role,
         @NotBlank String address,
         @NotBlank String phone) {}
