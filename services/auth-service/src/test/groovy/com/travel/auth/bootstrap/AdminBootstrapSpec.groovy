@@ -46,6 +46,7 @@ class AdminBootstrapSpec extends Specification {
     def 'does not create admin when username already exists'() {
         given:
         def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, 'admin', 'secret', 'admin@example.com')
+        userRepository.findByUsername('admin') >> Optional.empty()
         userRepository.existsByUsername('admin') >> true
 
         when:
@@ -59,7 +60,8 @@ class AdminBootstrapSpec extends Specification {
     def 'creates initial admin with trimmed username and encoded password'() {
         given:
         def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, ' admin ', 'secret', ' admin@example.com ')
-        userRepository.existsByUsername(' admin ') >> false
+        userRepository.findByUsername('admin') >> Optional.empty()
+        userRepository.existsByUsername('admin') >> false
         passwordEncoder.encode('secret') >> 'encoded'
 
         when:

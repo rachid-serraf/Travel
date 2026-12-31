@@ -38,7 +38,8 @@ public class AdminBootstrap implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        userRepository.findByUsername(username).ifPresent(existing -> {
+        String normalizedUsername = normalizeUsername(username);
+        userRepository.findByUsername(normalizedUsername).ifPresent(existing -> {
             if (existing.getRole() == Role.ADMIN) {
                 boolean changed = false;
                 if (existing.getGender() != Gender.MALE) {
@@ -56,22 +57,26 @@ public class AdminBootstrap implements ApplicationRunner {
             }
         });
         if (password == null || password.isBlank()) {
-            if (userRepository.findByUsername(username).isEmpty()) {
+            if (userRepository.findByUsername(normalizedUsername).isEmpty()) {
                 log.warn("FIRST_ADMIN_PASSWORD is not configured; no initial admin account was created");
             }
             return;
         }
-        if (userRepository.existsByUsername(username)) {
+        if (userRepository.existsByUsername(normalizedUsername)) {
             return;
         }
         userRepository.save(new AuthUser(
-                username.trim(),
+                normalizedUsername,
                 normalizeEmail(email),
                 passwordEncoder.encode(password),
                 Role.ADMIN,
                 Gender.MALE,
                 true));
-        log.info("Created initial admin user '{}'", username);
+        log.info("Created initial admin user '{}'", normalizedUsername);
+    }
+
+    private static String normalizeUsername(String username) {
+        return username == null ? "" : username.trim();
     }
 
     private static String normalizeEmail(String email) {
