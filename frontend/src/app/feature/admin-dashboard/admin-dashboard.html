@@ -51,6 +51,32 @@
       tabindex="0"
       [hidden]="activeTab() !== 'users'"
     >
+      <section class="role-summary" aria-label="Role statistics">
+        <div class="role-summary__heading">
+          <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
+          <div>
+            <h2 class="role-summary__title">Role overview</h2>
+            <p class="role-summary__caption">{{ roleStats().total }} users</p>
+          </div>
+        </div>
+        <div class="role-summary__stats">
+          <article class="role-stat role-stat--admin">
+            <span class="role-stat__icon material-symbols-outlined" aria-hidden="true">shield_person</span>
+            <div><span class="role-stat__label">Admins</span><strong>{{ roleStats().admins }}</strong></div>
+            <span class="role-stat__share">{{ roleStats().total ? (roleStats().admins / roleStats().total * 100 | number:'1.0-0') : 0 }}%</span>
+          </article>
+          <article class="role-stat role-stat--manager">
+            <span class="role-stat__icon material-symbols-outlined" aria-hidden="true">manage_accounts</span>
+            <div><span class="role-stat__label">Managers</span><strong>{{ roleStats().managers }}</strong></div>
+            <span class="role-stat__share">{{ roleStats().total ? (roleStats().managers / roleStats().total * 100 | number:'1.0-0') : 0 }}%</span>
+          </article>
+          <article class="role-stat role-stat--traveler">
+            <span class="role-stat__icon material-symbols-outlined" aria-hidden="true">luggage</span>
+            <div><span class="role-stat__label">Travelers</span><strong>{{ roleStats().travelers }}</strong></div>
+            <span class="role-stat__share">{{ roleStats().total ? (roleStats().travelers / roleStats().total * 100 | number:'1.0-0') : 0 }}%</span>
+          </article>
+        </div>
+      </section>
       <div class="data-table-wrap">
         <table class="data-table">
             <caption>users table</caption>
@@ -58,6 +84,7 @@
             <tr>
               <th scope="col"><span class="text-label-md text-light-on-surface-variant uppercase">User</span></th>
               <th scope="col"><span class="text-label-md text-light-on-surface-variant uppercase">Role</span></th>
+              <th scope="col"><span class="text-label-md text-light-on-surface-variant uppercase">Gender</span></th>
               <th scope="col"><span class="text-label-md text-light-on-surface-variant uppercase">Phone</span></th>
               <th scope="col"><span class="text-label-md text-light-on-surface-variant uppercase">Address</span></th>
               <th scope="col" class="data-table__cell--right">
@@ -67,9 +94,9 @@
           </thead>
           <tbody>
             @if (loadingUsers()) {
-              <tr><td colspan="5">Loading users…</td></tr>
+              <tr><td colspan="6">Loading users…</td></tr>
             } @else if (users().length === 0) {
-              <tr><td colspan="5">No users found. Add a user to get started.</td></tr>
+              <tr><td colspan="6">No users found. Add a user to get started.</td></tr>
             }
             @for (user of users(); track user.id) {
               <tr>
@@ -79,6 +106,9 @@
                 </td>
                 <td>
                   <span class="chip" [class.chip--primary]="user.role === 'ADMIN'" [class.chip--secondary]="user.role !== 'ADMIN'">{{ user.role ?? 'Unknown' }}</span>
+                </td>
+                <td>
+                  <span class="text-body-md text-light-on-surface">{{ user.gender }}</span>
                 </td>
                 <td>
                   <span class="text-body-md text-light-on-surface">{{ user.phone }}</span>
@@ -91,13 +121,15 @@
                     <button type="button" class="btn btn--soft" (click)="openEditUser(user)">
                       <span class="text-label-md">Edit</span>
                     </button>
-                    <button
-                      type="button"
-                      class="btn btn--danger-soft"
-                      (click)="pendingDelete.set(user)"
-                    >
-                      <span class="text-label-md">Delete</span>
-                    </button>
+                    @if (user.role !== 'ADMIN') {
+                      <button
+                        type="button"
+                        class="btn btn--danger-soft"
+                        (click)="pendingDelete.set(user)"
+                      >
+                        <span class="text-label-md">Delete</span>
+                      </button>
+                    }
                   </div>
                 </td>
               </tr>
@@ -290,7 +322,7 @@
         }
         <label class="user-form__field"><span>First name</span><input class="input" formControlName="firstName" />@if (userForm.controls.firstName.touched && userForm.controls.firstName.invalid) { <small>First name is required.</small> }</label>
         <label class="user-form__field"><span>Last name</span><input class="input" formControlName="lastName" />@if (userForm.controls.lastName.touched && userForm.controls.lastName.invalid) { <small>Last name is required.</small> }</label>
-        <label class="user-form__field"><span>Display name</span><input class="input" formControlName="name" />@if (userForm.controls.name.touched && userForm.controls.name.invalid) { <small>Name is required.</small> }</label>
+        <label class="user-form__field"><span>Username</span><input class="input" formControlName="name" />@if (userForm.controls.name.touched && userForm.controls.name.invalid) { <small>Name is required.</small> }</label>
         <label class="user-form__field"><span>Email</span><input class="input" type="email" formControlName="email" autocomplete="email" />@if (userForm.controls.email.touched && userForm.controls.email.invalid) { <small>Enter a valid email.</small> }</label>
         @if (!editingUser()) {
           <label class="user-form__field"><span>Role</span><select class="input" formControlName="role"><option value="ADMIN">Admin</option><option value="MANAGER">Manager</option><option value="TRAVELER">Traveler</option></select></label>

@@ -7,8 +7,11 @@ import com.travel.user.dto.CredentialsResponse;
 import com.travel.user.dto.UserResponse;
 import com.travel.user.model.User;
 import com.travel.user.repository.UserRepository;
+import com.travel.security.util.SecurityUtils;
+import com.travel.security.model.Role;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -83,7 +86,17 @@ public class UserService {
     }
 
     public void delete(UUID id, String authorizationHeader) {
+        UUID currentUserId = SecurityUtils.requireCurrentUserId();
+        if (currentUserId.equals(id)) {
+            throw new AccessDeniedException("You cannot delete your own account");
+        }
         User user = findById(id);
+        boolean targetIsAdmin = authServiceClient.findAllCredentials(authorizationHeader).stream()
+                .anyMatch(credentials -> credentials.id().equals(id)
+                        && credentials.role() == Role.ADMIN);
+        if (targetIsAdmin) {
+            throw new AccessDeniedException("Administrator accounts cannot be deleted here");
+        }
         authServiceClient.disableCredentials(user.getId(), authorizationHeader);
         userRepository.deleteById(id);
     }

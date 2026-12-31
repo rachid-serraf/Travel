@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -5,6 +6,7 @@ import { finalize } from 'rxjs';
 import { ToastService } from '../../core/services/notifications/toast.service';
 import { AppShellComponent } from '../../shared/components/app-shell/app-shell';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header';
+import { AuthService } from '../../core/services/auth/auth.service';
 
 type EntityTab = 'users' | 'travels' | 'payments';
 
@@ -64,7 +66,7 @@ interface ModalState {
 
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [AppShellComponent, PageHeaderComponent, ReactiveFormsModule],
+  imports: [AppShellComponent, PageHeaderComponent, ReactiveFormsModule, DecimalPipe],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.scss',
 })
@@ -72,6 +74,7 @@ export class AdminDashboardComponent {
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
   readonly loadingUsers = signal(false);
   readonly savingUser = signal(false);
   readonly deletingUser = signal(false);
@@ -79,6 +82,13 @@ export class AdminDashboardComponent {
   readonly editingUser = signal<UserRow | null>(null);
   readonly pendingDelete = signal<UserRow | null>(null);
   readonly users = signal<readonly UserRow[]>([]);
+  readonly roleStats = computed(() => {
+    const users = this.users();
+    const admins = users.filter((user) => user.role === 'ADMIN').length;
+    const managers = users.filter((user) => user.role === 'MANAGER').length;
+    const travelers = users.filter((user) => user.role === 'TRAVELER').length;
+    return { total: users.length, admins, managers, travelers };
+  });
   readonly userForm = this.fb.group({
     username: ['', [Validators.required, Validators.minLength(3)]],
     password: ['', [Validators.required, Validators.minLength(8)]],
@@ -96,7 +106,7 @@ export class AdminDashboardComponent {
     { key: 'travels', label: 'Travels', icon: 'flight_takeoff', actionLabel: 'Add travel' },
     {
       key: 'payments',
-      label: 'Payment Gateways',
+      label: 'Payment',
       icon: 'credit_card',
       actionLabel: 'Add payment method',
     },
@@ -122,7 +132,7 @@ export class AdminDashboardComponent {
       tone: 'muted',
     },
     {
-      label: 'Payment Gateways',
+      label: 'Payment',
       value: '2 Active',
       subtitle: 'Stripe & PayPal Sandbox',
       tone: 'primary',

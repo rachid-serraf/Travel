@@ -28,6 +28,116 @@
   gap: $gutter-lg;
 }
 
+.role-summary {
+  display: grid;
+  gap: $gutter-md;
+  margin-bottom: $gutter-md;
+  padding: $gutter-lg;
+  border: 1px solid $light-outline-variant;
+  border-radius: $radius-lg;
+  background: linear-gradient(120deg, $light-surface-container-lowest, $light-surface-container-low);
+  box-shadow: $shadow-sm;
+
+  @include sm {
+    grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    padding: $gutter-lg $gutter-xl;
+  }
+}
+
+.role-summary__heading,
+.role-stat {
+  display: flex;
+  align-items: center;
+}
+
+.role-summary__heading {
+  gap: $gutter-md;
+  color: $light-primary;
+
+  > .material-symbols-outlined {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: $radius-md;
+    background: $light-secondary-container;
+    font-size: 1.5rem;
+  }
+}
+
+.role-summary__title {
+  margin: 0;
+  color: $light-on-surface;
+  @include type-title-md;
+}
+
+.role-summary__caption {
+  margin: $gutter-xs 0 0;
+  color: $light-on-surface-variant;
+  @include type-label-sm;
+}
+
+.role-summary__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $gutter-sm;
+}
+
+.role-stat {
+  gap: $gutter-sm;
+  min-width: 0;
+  padding: $gutter-sm $gutter-md;
+  border: 1px solid $light-outline-variant;
+  border-radius: $radius-md;
+  background: $light-surface-container-lowest;
+
+  strong {
+    display: block;
+    margin-top: 2px;
+    color: $light-on-surface;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.role-stat__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: $radius-full;
+  font-size: 1.15rem;
+}
+
+.role-stat--admin .role-stat__icon {
+  background: #f7e8f0;
+  color: #8d456a;
+}
+
+.role-stat--manager .role-stat__icon {
+  background: $light-secondary-container;
+  color: $light-primary;
+}
+
+.role-stat--traveler .role-stat__icon {
+  background: $brand-orange-soft;
+  color: $light-tertiary;
+}
+
+.role-stat__label,
+.role-stat__share {
+  color: $light-on-surface-variant;
+  @include type-label-sm;
+}
+
+.role-stat__share {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
 .entity-tablist {
   display: inline-flex;
   flex-wrap: wrap;
@@ -254,6 +364,10 @@
 }
 
 @media (max-width: 480px) {
+  .role-summary__stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .admin-modal {
     align-items: flex-end;
     padding: $gutter-sm;

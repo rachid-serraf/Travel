@@ -140,7 +140,11 @@ class UserSecurityIntegrationSpec extends Specification {
                         name: 'Alice',
                         email: 'alice@example.com',
                         role: 'MANAGER',
-                        gender: 'FEMALE'
+                        gender: 'FEMALE',
+                        firstName: 'Alice',
+                        lastName: 'Example',
+                        address: '1 Main Street',
+                        phone: '+15550000000'
                 ])))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath('$.id').value(id.toString()))
@@ -194,6 +198,7 @@ class UserSecurityIntegrationSpec extends Specification {
 
     static class StubAuthServiceClient extends AuthServiceClient {
         CredentialsResponse nextCredentials
+        List<CredentialsResponse> allCredentials = []
         List<Map<String, Object>> createdCredentials = []
         List<Map<String, Object>> disabledCredentials = []
 
@@ -213,6 +218,11 @@ class UserSecurityIntegrationSpec extends Specification {
                     authorizationHeader: authorizationHeader
             ]
             return nextCredentials
+        }
+
+        @Override
+        List<CredentialsResponse> findAllCredentials(String authorizationHeader) {
+            return allCredentials
         }
 
         @Override
