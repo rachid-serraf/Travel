@@ -29,7 +29,6 @@ public class User {
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, columnDefinition = "varchar(16) default 'FEMALE'")
     private Gender gender;
 
     protected User() {}

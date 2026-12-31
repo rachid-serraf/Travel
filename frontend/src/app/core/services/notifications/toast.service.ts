@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 export interface ToastMessage {
   id: number;
-  kind: 'error';
+  kind: 'error' | 'info' | 'success';
   message: string;
 }
 
@@ -13,7 +13,19 @@ export class ToastService {
   readonly current = signal<ToastMessage | null>(null);
 
   showError(message: string): void {
-    this.current.set({ id: ++this.sequence, kind: 'error', message });
+    this.show('error', message);
+  }
+
+  showInfo(message: string): void {
+    this.show('info', message);
+  }
+
+  showSuccess(message: string): void {
+    this.show('success', message);
+  }
+
+  private show(kind: ToastMessage['kind'], message: string): void {
+    this.current.set({ id: ++this.sequence, kind, message });
     clearTimeout(this.dismissTimer);
     this.dismissTimer = setTimeout(() => this.dismiss(), 6500);
   }

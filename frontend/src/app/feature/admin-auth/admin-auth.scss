@@ -9,7 +9,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
-  background: $light-surface-container-lowest;
+  background: $light-background;
 
   @include lg {
     grid-template-columns: minmax(0, 1.04fr) minmax(27rem, 0.96fr);
@@ -22,7 +22,7 @@
   min-height: 15rem;
   overflow: hidden;
   background:
-    linear-gradient(90deg, rgb(17 47 78 / 0.52), rgb(17 47 78 / 0.04) 88%),
+    linear-gradient(135deg, rgb(25 55 85 / 0.78), rgb(58 97 138 / 0.42) 58%, rgb(242 140 24 / 0.2)),
     url('/images/login.png') center 48% / cover no-repeat;
   color: #fff;
 
@@ -101,8 +101,9 @@
   min-width: 0;
   padding: clamp(2rem, 7vh, 5rem) $gutter-lg;
   background:
-    radial-gradient(ellipse at 100% 0%, rgb(213 228 249 / 0.55), transparent 42%),
-    $light-surface-container-lowest;
+    radial-gradient(ellipse at 100% 0%, rgb(242 140 24 / 0.13), transparent 34%),
+    radial-gradient(ellipse at 0% 100%, rgb(58 97 138 / 0.13), transparent 42%),
+    linear-gradient(145deg, #f8faff 0%, #eef3f9 100%);
 
   @include lg {
     padding: clamp(2rem, 6vw, 5rem);
@@ -137,6 +138,11 @@
   gap: $gutter-xl;
   width: 100%;
   max-width: 27rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid rgb(58 97 138 / 0.12);
+  border-radius: $radius-xl;
+  background: rgb(255 255 255 / 0.88);
+  box-shadow: 0 24px 60px rgb(34 62 92 / 0.12), 0 3px 12px rgb(34 62 92 / 0.05);
 }
 
 .auth-header,
@@ -164,7 +170,7 @@
 
 .auth-intro h2 {
   margin: 0;
-  color: $charcoal-ink;
+  color: $light-primary;
   @include type-headline-md;
   letter-spacing: -0.025em;
 }
@@ -190,7 +196,15 @@
 .auth-input-wrap .input {
   min-height: 2.75rem;
   border-color: $light-outline-variant;
-  background: $light-secondary-container;
+  background: #f3f7fb;
+  color: $light-on-surface;
+  @include state-transition;
+
+  &:focus {
+    border-color: $light-primary;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgb(58 97 138 / 0.12);
+  }
 }
 
 .auth-input-icon {
@@ -232,7 +246,8 @@
   min-height: 2.75rem;
   gap: $gutter-sm;
   margin-top: $gutter-xs;
-  box-shadow: 0 5px 14px rgb(242 140 24 / 0.2);
+  border: 1px solid #e67d0b;
+  box-shadow: 0 8px 18px rgb(242 140 24 / 0.27);
 
   &:hover:not(:disabled) {
     background: #df7908;
@@ -264,7 +279,7 @@
 .auth-divider__line {
   flex: 1;
   height: 1px;
-  background: $light-surface-container-high;
+  background: rgb(58 97 138 / 0.2);
 }
 
 .auth-divider__icon {
@@ -283,7 +298,7 @@
 }
 
 .auth-note .material-symbols-outlined {
-  color: $brand-orange;
+  color: $light-primary;
   font-size: 18px;
 }
 

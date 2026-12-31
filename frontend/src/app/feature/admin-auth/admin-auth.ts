@@ -43,6 +43,7 @@ export class AdminAuthComponent {
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => {
+          this.toast.showSuccess('Signed in successfully. Welcome back.');
           const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
           const destination =
             returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//')

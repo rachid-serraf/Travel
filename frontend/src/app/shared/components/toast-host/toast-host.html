@@ -1,6 +1,6 @@
 @if (toast.current(); as message) {
-  <aside class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-    <span class="material-symbols-outlined toast__icon" aria-hidden="true">error</span>
+  <aside class="toast" [class.toast--error]="message.kind === 'error'" [class.toast--info]="message.kind === 'info'" [class.toast--success]="message.kind === 'success'" [attr.role]="message.kind === 'error' ? 'alert' : 'status'" [attr.aria-live]="message.kind === 'error' ? 'assertive' : 'polite'" aria-atomic="true">
+    <span class="material-symbols-outlined toast__icon" aria-hidden="true">{{ message.kind === 'error' ? 'error' : message.kind === 'success' ? 'check_circle' : 'info' }}</span>
     <p class="toast__message">{{ message.message }}</p>
     <button type="button" class="toast__close" aria-label="Dismiss notification" (click)="toast.dismiss()">
       <span class="material-symbols-outlined" aria-hidden="true">close</span>
