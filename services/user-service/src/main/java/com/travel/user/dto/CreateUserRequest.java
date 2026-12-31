@@ -14,11 +14,16 @@ public record CreateUserRequest(
         @NotBlank @Size(max = 100) String lastName,
         @NotBlank @Size(max = 201) String name,
         @NotBlank @Email @Size(max = 255) String email,
+        @NotNull Role role,
         @NotNull Gender gender,
         @NotBlank @Size(max = 255) String address,
         @NotBlank @Size(max = 40) String phone) {
-    /** Compatibility constructor; the supplied role is intentionally ignored. */
-    public CreateUserRequest(String username, String password, String name, String email, Role ignoredRole) {
-        this(username, password, name, name, name, email, Gender.FEMALE, "Not provided", "Not provided");
+    public CreateUserRequest(String username, String password, String firstName, String lastName,
+            String name, String email, Gender gender, String address, String phone) {
+        this(username, password, firstName, lastName, name, email, Role.TRAVELER, gender, address, phone);
+    }
+
+    public CreateUserRequest(String username, String password, String name, String email, Role role) {
+        this(username, password, name, name, name, email, role, Gender.FEMALE, "Not provided", "Not provided");
     }
 }

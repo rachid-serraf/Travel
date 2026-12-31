@@ -128,7 +128,7 @@ class UserSecurityIntegrationSpec extends Specification {
         def id = UUID.randomUUID()
         def adminToken = token(ADMIN_ID, 'ADMIN', 900)
         authServiceClient.nextCredentials =
-                new CredentialsResponse(id, 'alice', Role.TRAVELER, true)
+                new CredentialsResponse(id, 'alice', Role.MANAGER, true)
 
         when:
         mockMvc.perform(post('/api/users')
@@ -139,6 +139,7 @@ class UserSecurityIntegrationSpec extends Specification {
                         password: 'Password123!',
                         name: 'Alice',
                         email: 'alice@example.com',
+                        role: 'MANAGER',
                         gender: 'FEMALE',
                         firstName: 'Alice',
                         lastName: 'Example',
@@ -155,7 +156,7 @@ class UserSecurityIntegrationSpec extends Specification {
                 username: 'alice',
                 email: 'alice@example.com',
                 password: 'Password123!',
-                role: Role.TRAVELER,
+                role: Role.MANAGER,
                 gender: Gender.FEMALE,
                 authorizationHeader: 'Bearer ' + adminToken
         ]]
@@ -197,6 +198,7 @@ class UserSecurityIntegrationSpec extends Specification {
 
     static class StubAuthServiceClient extends AuthServiceClient {
         CredentialsResponse nextCredentials
+        List<CredentialsResponse> allCredentials = []
         List<Map<String, Object>> createdCredentials = []
         List<Map<String, Object>> disabledCredentials = []
 
@@ -216,6 +218,11 @@ class UserSecurityIntegrationSpec extends Specification {
                     authorizationHeader: authorizationHeader
             ]
             return nextCredentials
+        }
+
+        @Override
+        List<CredentialsResponse> findAllCredentials(String authorizationHeader) {
+            return allCredentials
         }
 
         @Override

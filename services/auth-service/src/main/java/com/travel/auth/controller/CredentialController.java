@@ -6,6 +6,8 @@ import com.travel.auth.dto.UpdateCredentialRequest;
 import com.travel.auth.service.AuthService;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,6 +25,11 @@ public class CredentialController {
 
     public CredentialController(AuthService authService) {
         this.authService = authService;
+    }
+
+    @GetMapping
+    public List<CredentialResponse> findAll() {
+        return authService.findAllCredentials();
     }
 
     @PostMapping

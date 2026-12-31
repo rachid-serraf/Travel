@@ -28,6 +28,7 @@ interface UserRow {
   lastName: string;
   name: string;
   email: string;
+  role: 'ADMIN' | 'MANAGER' | 'TRAVELER' | null;
   gender: 'FEMALE' | 'MALE';
   address: string;
   phone: string;
@@ -85,12 +86,13 @@ export class AdminDashboardComponent {
     lastName: ['', Validators.required],
     name: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
+    role: ['TRAVELER' as 'ADMIN' | 'MANAGER' | 'TRAVELER', Validators.required],
     gender: ['FEMALE' as 'FEMALE' | 'MALE', Validators.required],
     address: ['', Validators.required],
     phone: ['', Validators.required],
   });
   readonly tabs: readonly EntityTabConfig[] = [
-    { key: 'users', label: 'Users & Travelers', icon: 'group', actionLabel: 'Add user' },
+    { key: 'users', label: 'Users', icon: 'group', actionLabel: 'Add user' },
     { key: 'travels', label: 'Travels', icon: 'flight_takeoff', actionLabel: 'Add travel' },
     {
       key: 'payments',
@@ -108,7 +110,7 @@ export class AdminDashboardComponent {
 
   readonly metrics: readonly Metric[] = [
     {
-      label: 'Users & Travelers',
+      label: 'Users',
       value: '128',
       subtitle: '4 Admins • 124 Travelers',
       tone: 'primary',
@@ -165,6 +167,7 @@ export class AdminDashboardComponent {
       lastName: '',
       name: '',
       email: '',
+      role: 'TRAVELER',
       gender: 'FEMALE',
       address: '',
       phone: '',
@@ -187,6 +190,7 @@ export class AdminDashboardComponent {
       lastName: user.lastName,
       name: user.name,
       email: user.email,
+      role: 'TRAVELER',
       gender: user.gender,
       address: user.address,
       phone: user.phone,
@@ -223,9 +227,14 @@ export class AdminDashboardComponent {
         this.toast.showSuccess(user ? 'User updated.' : 'User created.');
         this.loadUsers();
       },
-      error: (error) => {
-        console.log(error);
-        this.toast.showError('Could not save the user. Check the details and try again.');
+      error: (error: unknown) => {
+        const message =
+          typeof error === 'object' && error !== null && 'error' in error &&
+          typeof error.error === 'object' && error.error !== null && 'message' in error.error &&
+          typeof error.error.message === 'string'
+            ? error.error.message
+            : 'Could not save the user. Check the details and try again.';
+        this.toast.showError(message);
       },
     });
   }

@@ -4,6 +4,7 @@ import com.travel.security.model.Gender;
 import com.travel.security.model.Role;
 import com.travel.user.dto.CredentialsResponse;
 import java.util.UUID;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -42,6 +43,16 @@ public class AuthServiceClient {
                     .contentType(MediaType.APPLICATION_JSON)
                     .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
                     .body(new UpdateCredentialsCommand(email, gender)).retrieve().toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            throw mapError(ex);
+        }
+    }
+
+    public List<CredentialsResponse> findAllCredentials(String authorizationHeader) {
+        try {
+            return restClient.get().uri("/api/internal/credentials")
+                    .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
+                    .retrieve().body(new org.springframework.core.ParameterizedTypeReference<>() {});
         } catch (RestClientResponseException ex) {
             throw mapError(ex);
         }

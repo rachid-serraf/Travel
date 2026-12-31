@@ -25,6 +25,27 @@ class AuthServiceClientSpec extends Specification {
     MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build()
     AuthServiceClient client = new AuthServiceClient(builder, 'http://auth-service:8081')
 
+    def 'finds credential roles without exposing credential secrets'() {
+        given:
+        def id = UUID.randomUUID()
+        server.expect(requestTo('http://auth-service:8081/api/internal/credentials'))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, 'Bearer admin-token'))
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("""[{"id":"${id}","username":"alice","role":"MANAGER","enabled":true}]"""))
+
+        when:
+        def credentials = client.findAllCredentials('Bearer admin-token')
+
+        then:
+        credentials*.id() == [id]
+        credentials*.role() == [Role.MANAGER]
+
+        cleanup:
+        server.verify()
+    }
+
     def 'create credentials posts request and parses response'() {
         given:
         def id = UUID.randomUUID()

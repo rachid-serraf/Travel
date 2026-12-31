@@ -57,7 +57,7 @@
           <thead>
             <tr>
               <th scope="col"><span class="text-label-md text-light-on-surface-variant uppercase">User</span></th>
-              <th scope="col"><span class="text-label-md text-light-on-surface-variant uppercase">Gender</span></th>
+              <th scope="col"><span class="text-label-md text-light-on-surface-variant uppercase">Role</span></th>
               <th scope="col"><span class="text-label-md text-light-on-surface-variant uppercase">Phone</span></th>
               <th scope="col"><span class="text-label-md text-light-on-surface-variant uppercase">Address</span></th>
               <th scope="col" class="data-table__cell--right">
@@ -78,7 +78,7 @@
                   <p class="text-label-sm text-light-on-surface-variant">{{ user.email }}</p>
                 </td>
                 <td>
-                  <span class="chip chip--secondary">{{ user.gender }}</span>
+                  <span class="chip" [class.chip--primary]="user.role === 'ADMIN'" [class.chip--secondary]="user.role !== 'ADMIN'">{{ user.role ?? 'Unknown' }}</span>
                 </td>
                 <td>
                   <span class="text-body-md text-light-on-surface">{{ user.phone }}</span>
@@ -292,6 +292,9 @@
         <label class="user-form__field"><span>Last name</span><input class="input" formControlName="lastName" />@if (userForm.controls.lastName.touched && userForm.controls.lastName.invalid) { <small>Last name is required.</small> }</label>
         <label class="user-form__field"><span>Display name</span><input class="input" formControlName="name" />@if (userForm.controls.name.touched && userForm.controls.name.invalid) { <small>Name is required.</small> }</label>
         <label class="user-form__field"><span>Email</span><input class="input" type="email" formControlName="email" autocomplete="email" />@if (userForm.controls.email.touched && userForm.controls.email.invalid) { <small>Enter a valid email.</small> }</label>
+        @if (!editingUser()) {
+          <label class="user-form__field"><span>Role</span><select class="input" formControlName="role"><option value="ADMIN">Admin</option><option value="MANAGER">Manager</option><option value="TRAVELER">Traveler</option></select></label>
+        }
         <label class="user-form__field"><span>Gender</span><select class="input" formControlName="gender"><option value="FEMALE">Female</option><option value="MALE">Male</option></select></label>
         <label class="user-form__field"><span>Phone</span><input class="input" type="tel" formControlName="phone" autocomplete="tel" />@if (userForm.controls.phone.touched && userForm.controls.phone.invalid) { <small>Phone is required.</small> }</label>
         <label class="user-form__field user-form__field--wide"><span>Address</span><input class="input" formControlName="address" autocomplete="street-address" />@if (userForm.controls.address.touched && userForm.controls.address.invalid) { <small>Address is required.</small> }</label>

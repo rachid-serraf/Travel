@@ -3,6 +3,7 @@ package com.travel.user.controller;
 import com.travel.user.dto.CreateUserRequest;
 import com.travel.user.dto.UpdateUserRequest;
 import com.travel.user.dto.BootstrapProfileRequest;
+import com.travel.user.dto.UserResponse;
 import com.travel.user.model.User;
 import com.travel.user.service.UserService;
 import jakarta.validation.Valid;
@@ -30,8 +31,8 @@ public class UserController {
     }
 
     @GetMapping
-    public List<User> findAll() {
-        return userService.findAll();
+    public List<UserResponse> findAll(@RequestHeader("Authorization") String authorizationHeader) {
+        return userService.findAll(authorizationHeader);
     }
 
     @GetMapping("/{id}")

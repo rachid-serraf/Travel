@@ -24,6 +24,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Locale;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -111,6 +112,11 @@ public class AuthService {
                 request.gender(),
                 true));
         return toCredentialResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CredentialResponse> findAllCredentials() {
+        return userRepository.findAll().stream().map(AuthService::toCredentialResponse).toList();
     }
 
     @Transactional

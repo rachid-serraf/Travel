@@ -23,6 +23,9 @@ db-up:
 db-down:
 	$(COMPOSE) down
 
+db-down-v:
+	$(COMPOSE) down -v
+
 services-up:
 	cd $(SERVICES_DIR) && ./gradlew dev up
 

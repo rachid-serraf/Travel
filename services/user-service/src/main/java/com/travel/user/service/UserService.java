@@ -4,9 +4,9 @@ import com.travel.user.client.AuthServiceClient;
 import com.travel.user.dto.CreateUserRequest;
 import com.travel.user.dto.UpdateUserRequest;
 import com.travel.user.dto.CredentialsResponse;
+import com.travel.user.dto.UserResponse;
 import com.travel.user.model.User;
 import com.travel.user.repository.UserRepository;
-import com.travel.security.model.Role;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -24,8 +24,12 @@ public class UserService {
         this.authServiceClient = authServiceClient;
     }
 
-    public List<User> findAll() {
-        return userRepository.findAll();
+    public List<UserResponse> findAll(String authorizationHeader) {
+        var rolesById = authServiceClient.findAllCredentials(authorizationHeader).stream()
+                .collect(java.util.stream.Collectors.toMap(CredentialsResponse::id, CredentialsResponse::role));
+        return userRepository.findAll().stream().map(user -> new UserResponse(user.getId(), user.getFirstName(),
+                user.getLastName(), user.getName(), user.getEmail(), user.getGender(), user.getAddress(),
+                user.getPhone(), rolesById.get(user.getId()))).toList();
     }
 
     public User findById(UUID id) {
@@ -40,7 +44,7 @@ public class UserService {
         CredentialsResponse credentials;
         try {
             credentials = authServiceClient.createCredentials(
-                    request.username(), request.password(), Role.TRAVELER, request.email(), request.gender(),
+                    request.username(), request.password(), request.role(), request.email(), request.gender(),
                     authorizationHeader);
         } catch (IllegalStateException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex);
