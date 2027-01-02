@@ -82,11 +82,8 @@ export class AdminDashboardComponent {
   readonly editingUser = signal<UserRow | null>(null);
   readonly pendingDelete = signal<UserRow | null>(null);
   readonly users = signal<readonly UserRow[]>([]);
-  readonly visibleUsers = computed(() =>
-    this.users().filter((user) => user.id !== this.auth.currentUser()?.id)
-  );
   readonly roleStats = computed(() => {
-    const users = this.visibleUsers();
+    const users = this.users();
     const admins = users.filter((user) => user.role === 'ADMIN').length;
     const managers = users.filter((user) => user.role === 'MANAGER').length;
     const travelers = users.filter((user) => user.role === 'TRAVELER').length;
@@ -151,6 +148,10 @@ export class AdminDashboardComponent {
     this.loadUsers();
   }
 
+  isCurrentUser(user: UserRow | null): boolean {
+    return !!user && this.auth.currentUser()?.id === user.id;
+  }
+
   loadUsers(): void {
     this.loadingUsers.set(true);
     this.http
@@ -194,6 +195,7 @@ export class AdminDashboardComponent {
   }
 
   openEditUser(user: UserRow): void {
+    if (this.isCurrentUser(user)) return;
     this.editingUser.set(user);
     this.userForm.reset({
       username: '',
@@ -258,7 +260,7 @@ export class AdminDashboardComponent {
 
   confirmDeleteUser(): void {
     const user = this.pendingDelete();
-    if (!user) return;
+    if (!user || this.isCurrentUser(user)) return;
     this.deletingUser.set(true);
     this.http
       .delete(`/api/users/${user.id}`)

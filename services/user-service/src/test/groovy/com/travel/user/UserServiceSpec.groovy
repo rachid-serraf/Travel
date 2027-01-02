@@ -4,6 +4,7 @@ import com.travel.security.model.Role
 import com.travel.user.client.AuthServiceClient
 import com.travel.user.dto.CreateUserRequest
 import com.travel.user.dto.CredentialsResponse
+import com.travel.user.dto.UpdateUserRequest
 import com.travel.user.model.User
 import com.travel.user.repository.UserRepository
 import com.travel.user.service.UserService
@@ -12,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.access.AccessDeniedException
 import spock.lang.Specification
 
 class UserServiceSpec extends Specification {
@@ -25,7 +27,8 @@ class UserServiceSpec extends Specification {
         def now = java.time.Instant.now()
         def jwt = new Jwt('token', now, now.plusSeconds(600), [alg: 'none'],
                 [sub: UUID.randomUUID().toString()])
-        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt))
+        SecurityContextHolder.getContext().setAuthentication(
+                new JwtAuthenticationToken(jwt, [], jwt.subject))
     }
 
     def cleanup() {
@@ -131,6 +134,44 @@ class UserServiceSpec extends Specification {
 
         then:
         thrown(IllegalStateException)
+        0 * repository.deleteById(_)
+    }
+
+    def 'does not allow an admin to edit their own profile or role'() {
+        given:
+        def id = UUID.fromString('00000000-0000-0000-0000-000000000001')
+        def jwt = new Jwt('token', java.time.Instant.now(), java.time.Instant.now().plusSeconds(600),
+                [alg: 'none'], [sub: id.toString()])
+        SecurityContextHolder.getContext().setAuthentication(
+                new JwtAuthenticationToken(jwt, [], jwt.subject))
+        def request = new UpdateUserRequest(
+                'Alice', 'Admin', 'Alice', 'alice@example.com', Role.MANAGER,
+                com.travel.security.model.Gender.FEMALE, 'Address', 'Phone')
+
+        when:
+        service.update(id, request, 'Bearer token')
+
+        then:
+        def ex = thrown(AccessDeniedException)
+        ex.message == 'You cannot edit your own account here'
+        0 * repository.save(_)
+        0 * authClient.updateCredentials(_, _, _, _)
+    }
+
+    def 'does not allow deleting an administrator account'() {
+        given:
+        def id = UUID.randomUUID()
+        repository.findById(id) >> Optional.of(new User(
+                id, 'Admin', 'Admin', 'admin', 'admin@example.com',
+                com.travel.security.model.Gender.MALE, Role.ADMIN, 'Address', 'Phone'))
+
+        when:
+        service.delete(id, 'Bearer token')
+
+        then:
+        def ex = thrown(AccessDeniedException)
+        ex.message == 'Administrator accounts cannot be deleted here'
+        0 * authClient.deleteCredentials(_, _)
         0 * repository.deleteById(_)
     }
 }

@@ -67,6 +67,10 @@ public class UserService {
     }
 
     public User update(UUID id, UpdateUserRequest request, String authorizationHeader) {
+        UUID currentUserId = SecurityUtils.requireCurrentUserId();
+        if (currentUserId.equals(id)) {
+            throw new AccessDeniedException("You cannot edit your own account here");
+        }
         User user = findById(id);
         if (!user.getEmail().equalsIgnoreCase(request.email())
                 && userRepository.existsByEmailIgnoreCase(request.email())) {
