@@ -1,8 +1,8 @@
 package com.travel.user.service;
 
 import com.travel.user.client.AuthServiceClient;
-import com.travel.user.dto.CreateUserRequest;
-import com.travel.user.dto.CredentialsResponse;
+import com.travel.user.dto.request.CreateUserRequest;
+import com.travel.user.dto.response.CredentialsResponse;
 import com.travel.user.model.User;
 import com.travel.user.repository.UserRepository;
 import java.util.List;

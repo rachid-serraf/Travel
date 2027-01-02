@@ -1,4 +1,4 @@
-package com.travel.user.dto;
+package com.travel.user.dto.request;
 
 import com.travel.security.model.Gender;
 import com.travel.security.model.Role;

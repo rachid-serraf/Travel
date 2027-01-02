@@ -1,6 +1,6 @@
 package com.travel.user.controller;
 
-import com.travel.user.dto.CreateUserRequest;
+import com.travel.user.dto.request.CreateUserRequest;
 import com.travel.user.model.User;
 import com.travel.user.service.UserService;
 import jakarta.validation.Valid;

@@ -2,7 +2,8 @@ package com.travel.user.client;
 
 import com.travel.security.model.Gender;
 import com.travel.security.model.Role;
-import com.travel.user.dto.CredentialsResponse;
+import com.travel.user.dto.response.CredentialsResponse;
+
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;

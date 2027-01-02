@@ -97,6 +97,34 @@ class AuthSecurityIntegrationSpec extends Specification {
                 claims.getIssueTime().toInstant().getEpochSecond() == 900
     }
 
+    def 'login accepts email and returns gender and email claims'() {
+        given:
+        def adminToken = login('admin', 'AdminPass123!').get('accessToken').asText()
+        def email = "traveler-${UUID.randomUUID()}@example.com".toString()
+        def username = 'traveler-' + UUID.randomUUID()
+        mockMvc.perform(post('/api/internal/credentials')
+                .header('Authorization', 'Bearer ' + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString([
+                        username: username,
+                        email: email,
+                        password: 'Password123!',
+                        role: 'TRAVELER',
+                        gender: 'MALE'
+                ])))
+                .andExpect(status().isCreated())
+
+        when:
+        def response = login(email, 'Password123!')
+        def claims = SignedJWT.parse(response.get('accessToken').asText()).getJWTClaimsSet()
+
+        then:
+        response.get('email').asText() == email
+        response.get('gender').asText() == 'MALE'
+        claims.getStringClaim('email') == email
+        claims.getStringClaim('gender') == 'MALE'
+    }
+
     def 'wrong password returns 401'() {
         expect:
         mockMvc.perform(post('/api/auth/login')
