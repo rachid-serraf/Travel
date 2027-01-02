@@ -13,9 +13,9 @@ This Gradle multi-project contains the Spring Boot services using Java 21, Spock
 
 ## Authentication and authorization
 
-- Passwords are hashed with BCrypt. `auth-service` signs RS256 access tokens for 15 minutes with `sub` (user ID), `role`, `iss`, and `exp`, plus rotating refresh tokens stored hashed.
+- Passwords are hashed with BCrypt. `auth-service` signs RS256 access tokens for 15 minutes with `sub` (user ID), `role`, `gender`, `username`, `email` when configured, `iss`, and `exp`, plus rotating refresh tokens stored hashed.
 - Endpoints: `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, and `GET /.well-known/jwks.json`.
-- The first admin is created at startup from `FIRST_ADMIN_USERNAME` and `FIRST_ADMIN_PASSWORD` (in production, injected from Vault `secret/travel/first-admin`).
+- The first admin is created at startup from `FIRST_ADMIN_USERNAME`, `FIRST_ADMIN_PASSWORD`, and optional `FIRST_ADMIN_EMAIL` (in production, injected from Vault `secret/travel/first-admin`).
 - The gateway and every microservice validate the Bearer JWT again with `spring-boot-starter-oauth2-resource-server`.
 - Phase 1 allows public access only to login, refresh, logout, JWKS, and health endpoints. Every other API requires `ADMIN`; the shared `RoleHierarchy` is `ADMIN > MANAGER > TRAVELER`.
 - Ownership helpers in `common-security` (`SecurityUtils`) enforce `travel.managerId` / `resource.userId` against the JWT `sub` for Phase 2.

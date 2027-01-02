@@ -32,15 +32,19 @@ public class JwtService {
     public String createAccessToken(AuthUser user) {
         Instant now = clock.instant();
         Instant expiresAt = now.plus(securityProperties.getJwt().getAccessTokenTtl());
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder claimsBuilder = JwtClaimsSet.builder()
                 .issuer(securityProperties.getJwt().getIssuer())
                 .subject(user.getId().toString())
                 .issuedAt(now)
                 .expiresAt(expiresAt)
                 .id(java.util.UUID.randomUUID().toString())
                 .claim("role", user.getRole().name())
-                .claim("username", user.getUsername())
-                .build();
+                .claim("gender", user.getGender().name())
+                .claim("username", user.getUsername());
+        if (user.getEmail() != null) {
+            claimsBuilder.claim("email", user.getEmail());
+        }
+        JwtClaimsSet claims = claimsBuilder.build();
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256)
                 .keyId(keyProvider.getKeyId())
                 .build();

@@ -1,8 +1,8 @@
 package com.travel.user.service;
 
 import com.travel.user.client.AuthServiceClient;
-import com.travel.user.dto.CreateUserRequest;
-import com.travel.user.dto.CredentialsResponse;
+import com.travel.user.dto.request.CreateUserRequest;
+import com.travel.user.dto.response.CredentialsResponse;
 import com.travel.user.model.User;
 import com.travel.user.repository.UserRepository;
 import java.util.List;
@@ -38,14 +38,15 @@ public class UserService {
         CredentialsResponse credentials;
         try {
             credentials = authServiceClient.createCredentials(
-                    request.username(), request.password(), request.role(), authorizationHeader);
+                    request.username(), request.password(), request.role(), request.email(), request.gender(),
+                    authorizationHeader);
         } catch (IllegalStateException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex);
         }
 
         try {
             return userRepository.saveAndFlush(
-                    new User(credentials.id(), request.name(), request.email()));
+                    new User(credentials.id(), request.name(), request.email(), request.gender()));
         } catch (RuntimeException ex) {
             authServiceClient.deleteCredentials(credentials.id(), authorizationHeader);
             throw new ResponseStatusException(

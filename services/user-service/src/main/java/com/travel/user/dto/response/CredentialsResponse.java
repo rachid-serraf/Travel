@@ -1,4 +1,4 @@
-package com.travel.user.dto;
+package com.travel.user.dto.response;
 
 import com.travel.security.model.Role;
 import java.util.UUID;

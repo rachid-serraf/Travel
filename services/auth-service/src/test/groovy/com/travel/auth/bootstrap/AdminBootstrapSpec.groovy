@@ -15,7 +15,7 @@ class AdminBootstrapSpec extends Specification {
     @Unroll
     def 'does not create admin when password is missing or blank (#password)'() {
         given:
-        def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, 'admin', password)
+        def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, 'admin', password, 'admin@example.com')
         userRepository.findByUsername('admin') >> Optional.empty()
 
         when:
@@ -31,7 +31,7 @@ class AdminBootstrapSpec extends Specification {
 
     def 'does not create admin when password is missing and admin already exists'() {
         given:
-        def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, 'admin', '')
+        def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, 'admin', '', '')
         userRepository.findByUsername('admin') >>
                 Optional.of(new AuthUser('admin', 'hash', Role.ADMIN, true))
 
@@ -45,7 +45,8 @@ class AdminBootstrapSpec extends Specification {
 
     def 'does not create admin when username already exists'() {
         given:
-        def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, 'admin', 'secret')
+        def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, 'admin', 'secret', 'admin@example.com')
+        userRepository.findByUsername('admin') >> Optional.empty()
         userRepository.existsByUsername('admin') >> true
 
         when:
@@ -58,8 +59,9 @@ class AdminBootstrapSpec extends Specification {
 
     def 'creates initial admin with trimmed username and encoded password'() {
         given:
-        def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, ' admin ', 'secret')
-        userRepository.existsByUsername(' admin ') >> false
+        def bootstrap = new AdminBootstrap(userRepository, passwordEncoder, ' admin ', 'secret', ' admin@example.com ')
+        userRepository.findByUsername('admin') >> Optional.empty()
+        userRepository.existsByUsername('admin') >> false
         passwordEncoder.encode('secret') >> 'encoded'
 
         when:
@@ -70,6 +72,7 @@ class AdminBootstrapSpec extends Specification {
             user.getUsername() == 'admin' &&
                     user.getPasswordHash() == 'encoded' &&
                     user.getRole() == Role.ADMIN &&
+                    user.getEmail() == 'admin@example.com' &&
                     user.isEnabled()
         })
     }

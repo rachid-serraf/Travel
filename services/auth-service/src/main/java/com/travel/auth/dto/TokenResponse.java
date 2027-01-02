@@ -1,5 +1,6 @@
 package com.travel.auth.dto;
 
+import com.travel.security.model.Gender;
 import com.travel.security.model.Role;
 import java.util.UUID;
 
@@ -10,4 +11,6 @@ public record TokenResponse(
         long expiresIn,
         UUID userId,
         String username,
-        Role role) {}
+        Role role,
+        Gender gender,
+        String email) {}

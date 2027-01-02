@@ -1,0 +1,38 @@
+server:
+  port: ${SERVER_PORT:${TRAVEL_SERVICE_PORT:8083}}
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+      - optional:file:../../.env[.properties]
+  application:
+    name: travel-service
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${DATABASE_USERNAME:travel}
+    password: ${DATABASE_PASSWORD:local-postgres-password}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  neo4j:
+    uri: ${NEO4J_URI:bolt://localhost:7687}
+    authentication:
+      username: ${NEO4J_USERNAME:neo4j}
+      password: ${NEO4J_PASSWORD:change-me}
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+security:
+  jwt:
+    issuer: ${JWT_ISSUER:travel-auth}
+    jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+  public-paths:
+    - /actuator/health
+    - /actuator/health/**
+    - /error
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

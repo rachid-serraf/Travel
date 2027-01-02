@@ -1,7 +1,7 @@
 package com.travel.user.client
 
 import com.travel.security.model.Role
-import com.travel.user.dto.CredentialsResponse
+import com.travel.user.dto.response.CredentialsResponse
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
@@ -25,16 +25,15 @@ class AuthServiceClientSpec extends Specification {
     MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build()
     AuthServiceClient client = new AuthServiceClient(builder, 'http://auth-service:8081')
 
-    def 'create credentials posts request and parses response'() {
+    def 'create credentials defaults missing email and gender'() {
         given:
         def id = UUID.randomUUID()
         server.expect(requestTo('http://auth-service:8081/api/internal/credentials'))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(header(HttpHeaders.AUTHORIZATION, 'Bearer admin-token'))
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath('$.username').value('alice'))
-                .andExpect(jsonPath('$.password').value('Password123!'))
                 .andExpect(jsonPath('$.role').value('TRAVELER'))
+                .andExpect(jsonPath('$.email').doesNotExist())
+                .andExpect(jsonPath('$.gender').value('FEMALE'))
                 .andRespond(withStatus(HttpStatus.CREATED)
                         .contentType(MediaType.APPLICATION_JSON)
                         .body("""
@@ -49,6 +48,68 @@ class AuthServiceClientSpec extends Specification {
         when:
         CredentialsResponse response = client.createCredentials(
                 'alice', 'Password123!', Role.TRAVELER, 'Bearer admin-token')
+
+        then:
+        response.id() == id
+
+        cleanup:
+        server.verify()
+    }
+
+    def 'create credentials defaults gender when email is provided'() {
+        given:
+        def id = UUID.randomUUID()
+        server.expect(requestTo('http://auth-service:8081/api/internal/credentials'))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath('$.email').value('alice@example.com'))
+                .andExpect(jsonPath('$.gender').value('FEMALE'))
+                .andRespond(withStatus(HttpStatus.CREATED)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("""
+                        {
+                          "id": "${id}",
+                          "username": "alice",
+                          "role": "TRAVELER",
+                          "enabled": true
+                        }
+                        """))
+
+        when:
+        CredentialsResponse response = client.createCredentials(
+                'alice', 'Password123!', Role.TRAVELER, 'alice@example.com', 'Bearer admin-token')
+
+        then:
+        response.id() == id
+
+        cleanup:
+        server.verify()
+    }
+
+    def 'create credentials posts request and parses response'() {
+        given:
+        def id = UUID.randomUUID()
+        server.expect(requestTo('http://auth-service:8081/api/internal/credentials'))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, 'Bearer admin-token'))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath('$.username').value('alice'))
+                .andExpect(jsonPath('$.password').value('Password123!'))
+                .andExpect(jsonPath('$.role').value('TRAVELER'))
+                .andExpect(jsonPath('$.email').value('alice@example.com'))
+                .andRespond(withStatus(HttpStatus.CREATED)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("""
+                        {
+                          "id": "${id}",
+                          "username": "alice",
+                          "role": "TRAVELER",
+                          "enabled": true
+                        }
+                        """))
+
+        when:
+        CredentialsResponse response = client.createCredentials(
+                'alice', 'Password123!', Role.TRAVELER, 'alice@example.com', 'Bearer admin-token')
 
         then:
         response.id() == id

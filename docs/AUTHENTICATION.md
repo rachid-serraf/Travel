@@ -102,7 +102,7 @@ com.travel.auth
     ApiExceptionHandler         maps exceptions to JSON error responses
     BadCredentialsException, InvalidRefreshTokenException, ...
   model/
-    AuthUser                    login identity, password hash, role, enabled flag
+    AuthUser                    login identity, email, password hash, role, gender, enabled flag
     RefreshToken                hashed refresh token, expiry, revoked flag
   repository/
     AuthUserRepository
@@ -213,6 +213,8 @@ Claim meanings:
 | `jti` | Unique token ID |
 | `role` | `ADMIN`, `MANAGER`, or `TRAVELER` |
 | `username` | Login username |
+| `gender` | `MALE` or `FEMALE` |
+| `email` | Login email when configured |
 
 The `kid` header is important: it identifies which public key verifies the signature. In this implementation `kid` is derived from the public key, so a changed key pair automatically gets a new `kid`.
 
@@ -449,7 +451,7 @@ Logout revokes the refresh token immediately. The already-issued access token re
 
 ## 10. Credential lifecycle and `user-service`
 
-`auth-service` owns authentication data (`username`, password hash, role, enabled flag). `user-service` owns profile data (`name`, `email`). They share the same user UUID.
+`auth-service` owns sign-in data (`username`, email, password hash, role, enabled flag). `user-service` owns profile data (`name`, email, gender). They share the same user UUID.
 
 Admin-only internal endpoints:
 
@@ -488,7 +490,7 @@ Disabled users:
 
 `AdminBootstrap` runs at `auth-service` startup:
 
-- Reads `FIRST_ADMIN_USERNAME` and `FIRST_ADMIN_PASSWORD`.
+- Reads `FIRST_ADMIN_USERNAME`, `FIRST_ADMIN_PASSWORD`, and optional `FIRST_ADMIN_EMAIL`.
 - If password is not configured and the admin does not exist, logs a warning and creates nothing.
 - If the username already exists, does nothing.
 - Otherwise creates an `ADMIN` user with a BCrypt-hashed password.
@@ -571,6 +573,7 @@ security:
   first-admin:
     username: ${FIRST_ADMIN_USERNAME:admin}
     password: ${FIRST_ADMIN_PASSWORD:}
+    email: ${FIRST_ADMIN_EMAIL:}
 ```
 
 Verifier settings (gateway and other services):
@@ -588,7 +591,7 @@ Vault bootstrap seeds:
 
 ```text
 secret/travel/jwt          JWT_PRIVATE_KEY / JWT_PUBLIC_KEY
-secret/travel/first-admin  FIRST_ADMIN_USERNAME / FIRST_ADMIN_PASSWORD
+secret/travel/first-admin  FIRST_ADMIN_USERNAME / FIRST_ADMIN_PASSWORD / FIRST_ADMIN_EMAIL
 ```
 
 ## 16. Frontend authentication

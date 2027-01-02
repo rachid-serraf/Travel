@@ -1,5 +1,6 @@
 <svg
   class="brand-logo__mark"
+  [class.brand-logo__mark--auth]="variant() === 'auth'"
   [attr.width]="variant() === 'auth' ? 32 : 28"
   [attr.height]="variant() === 'auth' ? 32 : 28"
   viewBox="0 0 28 28"
@@ -11,4 +12,4 @@
     fill="currentColor"
   />
 </svg>
-<span class="brand-logo__text" [class.brand-logo__text--auth]="variant() === 'auth'">TRIPRISE</span>
+<span class="brand-logo__text" [class.brand-logo__text--auth]="variant() === 'auth'"><span>Trip</span><span class="brand-logo__accent" [class.brand-logo__accent--auth]="variant() === 'auth'">Rise</span></span>

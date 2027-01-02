@@ -1,9 +1,10 @@
 package com.travel.user
 
 import com.travel.security.model.Role
+import com.travel.security.model.Gender
 import com.travel.user.client.AuthServiceClient
-import com.travel.user.dto.CreateUserRequest
-import com.travel.user.dto.CredentialsResponse
+import com.travel.user.dto.request.CreateUserRequest
+import com.travel.user.dto.response.CredentialsResponse
 import com.travel.user.model.User
 import com.travel.user.repository.UserRepository
 import com.travel.user.service.UserService
@@ -24,7 +25,7 @@ class UserServiceSpec extends Specification {
                 'alice', 'Password123!', 'Alice', 'alice@example.com', Role.TRAVELER)
         repository.existsByEmail(request.email()) >> false
         authClient.createCredentials(
-                'alice', 'Password123!', Role.TRAVELER, 'Bearer token') >>
+                'alice', 'Password123!', Role.TRAVELER, 'alice@example.com', Gender.FEMALE, 'Bearer token') >>
                 new CredentialsResponse(id, 'alice', Role.TRAVELER, true)
         repository.saveAndFlush(_ as User) >> { throw new RuntimeException('db down') }
 
@@ -64,7 +65,7 @@ class UserServiceSpec extends Specification {
         def ex = thrown(ResponseStatusException)
         ex.statusCode.value() == HttpStatus.CONFLICT.value()
         ex.reason == 'Email already exists'
-        0 * authClient.createCredentials(_, _, _, _)
+        0 * authClient.createCredentials(_, _, _, _, _)
     }
 
     def 'create maps auth service conflict to 409'() {
@@ -73,7 +74,7 @@ class UserServiceSpec extends Specification {
                 'alice', 'Password123!', 'Alice', 'alice@example.com', Role.TRAVELER)
         repository.existsByEmail(request.email()) >> false
         authClient.createCredentials(
-                'alice', 'Password123!', Role.TRAVELER, 'Bearer token') >> {
+                'alice', 'Password123!', Role.TRAVELER, 'alice@example.com', Gender.FEMALE, 'Bearer token') >> {
             throw new IllegalStateException('Username already exists')
         }
 

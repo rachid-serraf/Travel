@@ -1,0 +1,93 @@
+@use '../../../../styles/tokens' as *;
+
+:host {
+  position: fixed;
+  z-index: 1000;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  right: max(1rem, env(safe-area-inset-right));
+  left: max(1rem, env(safe-area-inset-left));
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: $gutter-sm;
+  width: min(100%, 27rem);
+  padding: $gutter-md;
+  border: 1px solid var(--toast-tone-border);
+  border-left: 4px solid var(--toast-tone);
+  border-radius: $radius-lg;
+  background: linear-gradient(135deg, #fff 0%, var(--toast-tone-wash) 100%);
+  color: $light-on-surface;
+  box-shadow: 0 16px 38px rgb(28 53 80 / 0.2), 0 3px 10px rgb(28 53 80 / 0.08);
+  pointer-events: auto;
+  animation: toast-enter 180ms ease-out;
+}
+
+.toast--error {
+  --toast-tone: #ba1a1a;
+  --toast-tone-border: rgb(186 26 26 / 0.2);
+  --toast-tone-wash: #fff3f1;
+}
+
+.toast--info {
+  --toast-tone: #3a618a;
+  --toast-tone-border: rgb(58 97 138 / 0.2);
+  --toast-tone-wash: #f1f6fb;
+}
+
+.toast--success {
+  --toast-tone: #237a52;
+  --toast-tone-border: rgb(35 122 82 / 0.22);
+  --toast-tone-wash: #f0f8f3;
+}
+
+.toast__icon {
+  flex: 0 0 auto;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: $radius-full;
+  background: color-mix(in srgb, var(--toast-tone) 10%, white);
+  color: var(--toast-tone);
+  font-size: 22px;
+}
+
+.toast__message {
+  flex: 1;
+  margin: 0;
+  @include type-body-md;
+}
+
+.toast__close {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: $radius-full;
+  color: $light-on-surface-variant;
+
+  &:hover {
+    background: rgb(58 97 138 / 0.08);
+    color: $light-primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $light-primary;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes toast-enter {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}

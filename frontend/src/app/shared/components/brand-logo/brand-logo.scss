@@ -8,19 +8,33 @@
 
 .brand-logo__mark {
   flex-shrink: 0;
-  color: $charcoal-ink;
+  color: $brand-orange;
+}
+
+.brand-logo__mark--auth {
+  color: $light-primary;
 }
 
 .brand-logo__text {
   @include type-title-lg;
   color: $charcoal-ink;
   font-family: $font-headline;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.brand-logo__accent {
+  color: $brand-orange;
+}
+
+.brand-logo__accent--auth {
+  color: $light-primary;
 }
 
 .brand-logo__text--auth {
-  @include type-headline-md;
   font-family: $font-headline;
-  letter-spacing: 0.05em;
+  font-size: 2rem;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }

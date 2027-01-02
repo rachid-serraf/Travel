@@ -40,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         'spring.jpa.hibernate.ddl-auto=create-drop',
         'security.first-admin.username=admin',
         'security.first-admin.password=AdminPass123!',
+        'security.first-admin.email=admin@example.com',
         'security.jwt.issuer=travel-auth'
 ])
 @AutoConfigureMockMvc
@@ -69,6 +70,7 @@ class AuthSecurityIntegrationSpec extends Specification {
 
         then:
         admin.getRole() == Role.ADMIN
+        admin.getEmail() == 'admin@example.com'
         admin.isEnabled()
         admin.getPasswordHash().startsWith('$2')
         passwordEncoder.matches('AdminPass123!', admin.getPasswordHash())
@@ -89,9 +91,38 @@ class AuthSecurityIntegrationSpec extends Specification {
         parsed.getHeader().getAlgorithm() == JWSAlgorithm.RS256
         claims.getSubject() == admin.getId().toString()
         claims.getStringClaim('role') == 'ADMIN'
+        claims.getStringClaim('email') == 'admin@example.com'
         claims.getIssuer() == 'travel-auth'
         claims.getExpirationTime().toInstant().getEpochSecond() -
                 claims.getIssueTime().toInstant().getEpochSecond() == 900
+    }
+
+    def 'login accepts email and returns gender and email claims'() {
+        given:
+        def adminToken = login('admin', 'AdminPass123!').get('accessToken').asText()
+        def email = "traveler-${UUID.randomUUID()}@example.com".toString()
+        def username = 'traveler-' + UUID.randomUUID()
+        mockMvc.perform(post('/api/internal/credentials')
+                .header('Authorization', 'Bearer ' + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString([
+                        username: username,
+                        email: email,
+                        password: 'Password123!',
+                        role: 'TRAVELER',
+                        gender: 'MALE'
+                ])))
+                .andExpect(status().isCreated())
+
+        when:
+        def response = login(email, 'Password123!')
+        def claims = SignedJWT.parse(response.get('accessToken').asText()).getJWTClaimsSet()
+
+        then:
+        response.get('email').asText() == email
+        response.get('gender').asText() == 'MALE'
+        claims.getStringClaim('email') == email
+        claims.getStringClaim('gender') == 'MALE'
     }
 
     def 'wrong password returns 401'() {
@@ -299,7 +330,7 @@ class AuthSecurityIntegrationSpec extends Specification {
                 .header('Authorization', 'Bearer ' + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString([
-                        username: username, password: password, role: role
+                        username: username, password: password, role: role, gender: 'FEMALE'
                 ])))
                 .andExpect(status().isCreated())
                 .andReturn()
@@ -312,7 +343,7 @@ class AuthSecurityIntegrationSpec extends Specification {
 
     private String credentialJson(String username, String password) {
         return objectMapper.writeValueAsString([
-                username: username, password: password, role: 'TRAVELER'
+                username: username, password: password, role: 'TRAVELER', gender: 'FEMALE'
         ])
     }
 }

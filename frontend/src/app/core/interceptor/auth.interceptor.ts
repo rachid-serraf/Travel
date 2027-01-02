@@ -6,7 +6,7 @@ import {
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { AuthService } from './auth.service';
+import { AuthService } from '../services/auth/auth.service';
 
 const AUTH_RETRY = new HttpContextToken<boolean>(() => false);
 

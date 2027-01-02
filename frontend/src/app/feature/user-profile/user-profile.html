@@ -2,8 +2,8 @@
   <section class="profile-hero">
     <div class="profile-hero__identity">
       <img
-        src="images/avatar_elena.jpg"
-        alt="Elena Rostova profile photo"
+        [src]="avatarSource"
+        [alt]="(gender === 'MALE' ? 'Male' : 'Female') + ' profile avatar'"
         class="profile-hero__avatar"
       />
       <div class="profile-hero__info">
@@ -15,7 +15,7 @@
           </span>
         </div>
         <p class="text-body-md text-light-on-surface-variant">
-          elena.rostova@triprise.io • Zurich, CH
+          {{ email }} • Zurich, CH
         </p>
       </div>
     </div>
@@ -43,7 +43,7 @@
 
           <label class="field">
             <span class="field-label">Email address</span>
-            <input type="email" [value]="'elena.rostova@triprise.io'" class="input" />
+            <input type="email" [value]="email" class="input" />
           </label>
 
           <label class="field">
@@ -134,13 +134,6 @@
             <p class="text-mono-sm text-light-on-surface-variant">Apr 12 – Apr 15, 2026 • 3 days</p>
           </div>
         </div>
-
-        <footer class="history-footer">
-          <span class="text-label-md text-light-on-surface-variant">Session authenticated</span>
-          <button type="button" class="btn btn--signout">
-            <span class="text-label-md">Sign out</span>
-          </button>
-        </footer>
       </article>
     </aside>
   </main>
