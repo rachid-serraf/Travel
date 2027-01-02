@@ -13,7 +13,7 @@
   </app-page-header>
 
   <section aria-label="Platform metrics" class="metrics-grid">
-    @for (metric of metrics; track metric.label) {
+    @for (metric of metrics(); track metric.label) {
       <article class="surface-card metric-card">
         <span class="text-label-md text-light-on-surface-variant">{{ metric.label }}</span>
         <p class="text-headline-md text-charcoal-ink tabular-nums">{{ metric.value }}</p>
@@ -211,59 +211,155 @@
       tabindex="0"
       [hidden]="activeTab() !== 'payments'"
     >
-      <div class="gateway-grid">
-        @for (gateway of gateways; track gateway.name) {
-          <article class="surface-card gateway-card">
-            <header class="gateway-card__header">
-              <div class="gateway-card__identity">
-                <div
-                  class="icon-box"
-                  [class.icon-box--primary]="gateway.tone === 'primary'"
-                  [class.icon-box--secondary]="gateway.tone === 'secondary'"
-                >
-                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">
-                    {{ gateway.icon }}
-                  </span>
-                </div>
-                <div>
-                  <h2 class="card-title">{{ gateway.name }}</h2>
-                  <p class="text-mono-sm text-light-on-surface-variant">{{ gateway.key }}</p>
-                </div>
-              </div>
-              <span class="chip chip--secondary">Connected</span>
-            </header>
+      <div class="payment-toolbar surface-card">
+        <label class="field payment-user-field">
+          <span class="field-label">User ID</span>
+          <span class="payment-user-input-row">
+            <input
+              type="text"
+              class="input input--mono"
+              placeholder="User UUID"
+              [value]="paymentUserId()"
+              (input)="setPaymentUserId($event)"
+              (keyup.enter)="loadPayments()"
+            />
+            <button
+              type="button"
+              class="btn btn--ink btn--gap-xs"
+              [disabled]="loadingPayments()"
+              (click)="loadPayments()"
+            >
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">
+                refresh
+              </span>
+              <span class="text-label-lg">{{ loadingPayments() ? 'Loading…' : 'Load methods' }}</span>
+            </button>
+          </span>
+        </label>
 
-            <p class="text-body-md text-light-on-surface-variant">{{ gateway.description }}</p>
-
-            <footer class="gateway-card__footer">
-              <a
-                [href]="gateway.docsUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="link-primary"
-              >
-                {{ gateway.docsLabel }}
-              </a>
-              <div class="row-actions">
-                <button
-                  type="button"
-                  class="btn btn--soft"
-                  (click)="openEdit('Payment Method', gateway.name)"
-                >
-                  <span class="text-label-md">Edit</span>
-                </button>
-                <button
-                  type="button"
-                  class="btn btn--danger-soft"
-                  (click)="openDelete('Payment Method', gateway.name, gateway.cascade)"
-                >
-                  <span class="text-label-md">Remove</span>
-                </button>
-              </div>
-            </footer>
-          </article>
-        }
+        <button
+          type="button"
+          class="btn btn--primary btn--gap-xs"
+          (click)="openCreatePaymentModal()"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          <span class="text-label-lg">Add payment method</span>
+        </button>
       </div>
+
+      @if (paymentError()) {
+        <div class="error-banner" role="alert">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">error</span>
+          <span class="text-body-md">{{ paymentError() }}</span>
+        </div>
+      }
+
+      @if (loadingPayments()) {
+        <div class="surface-card state-card text-body-md">Loading payment methods…</div>
+      } @else if (!paymentUserId()) {
+        <div class="surface-card state-card text-body-md">
+          Enter a user ID above to load saved payment methods.
+        </div>
+      } @else if (paymentMethods().length === 0 && !paymentError()) {
+        <div class="surface-card state-card text-body-md">
+          No payment methods found for this user.
+        </div>
+      } @else if (paymentMethods().length > 0) {
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <caption>payment methods table</caption>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span class="text-label-md text-light-on-surface-variant uppercase">Provider</span>
+                </th>
+                <th scope="col">
+                  <span class="text-label-md text-light-on-surface-variant uppercase">Label</span>
+                </th>
+                <th scope="col">
+                  <span class="text-label-md text-light-on-surface-variant uppercase">Token</span>
+                </th>
+                <th scope="col">
+                  <span class="text-label-md text-light-on-surface-variant uppercase">Default</span>
+                </th>
+                <th scope="col">
+                  <span class="text-label-md text-light-on-surface-variant uppercase">Created</span>
+                </th>
+                <th scope="col" class="data-table__cell--right">
+                  <span class="text-label-md text-light-on-surface-variant uppercase">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (method of paymentMethods(); track method.id) {
+                <tr>
+                  <td>
+                    <div class="payment-provider">
+                      <div
+                        class="icon-box"
+                        [class.icon-box--primary]="method.provider === 'STRIPE'"
+                        [class.icon-box--secondary]="method.provider === 'PAYPAL'"
+                      >
+                        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">
+                          {{ providerIcon(method.provider) }}
+                        </span>
+                      </div>
+                      <span class="chip chip--secondary">{{ method.provider }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <p class="text-title-md text-light-on-surface">
+                      {{ method.label || 'Untitled method' }}
+                    </p>
+                    <p class="text-label-sm text-light-on-surface-variant">{{ method.id }}</p>
+                  </td>
+                  <td>
+                    <span class="text-mono-sm text-light-on-surface">{{ method.providerMethodId }}</span>
+                  </td>
+                  <td>
+                    @if (method.default) {
+                      <span class="chip chip--primary">Default</span>
+                    } @else {
+                      <span class="text-label-sm text-light-on-surface-variant">—</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="text-mono-sm text-light-on-surface-variant">
+                      {{ formatDate(method.createdAt) }}
+                    </span>
+                  </td>
+                  <td class="data-table__cell--right">
+                    <div class="row-actions">
+                      @if (!method.default) {
+                        <button
+                          type="button"
+                          class="btn btn--soft"
+                          [disabled]="settingDefaultId() === method.id"
+                          (click)="setDefaultPayment(method)"
+                        >
+                          <span class="text-label-md">
+                            {{ settingDefaultId() === method.id ? 'Saving…' : 'Make default' }}
+                          </span>
+                        </button>
+                      }
+                      <button type="button" class="btn btn--soft" (click)="openEditPayment(method)">
+                        <span class="text-label-md">Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn--danger-soft"
+                        (click)="openDeletePayment(method)"
+                      >
+                        <span class="text-label-md">Delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     </section>
   </div>
 </app-shell>
@@ -289,6 +385,148 @@
           (click)="closeModal()"
         >
           <span class="text-label-lg">Confirm</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+}
+
+@if (paymentDialogOpen()) {
+  <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="payment-modal-title">
+    <div class="admin-modal__dialog">
+      <header class="admin-modal__header">
+        <h3 id="payment-modal-title" class="card-title">
+          {{ editingPayment() ? 'Edit payment method' : 'Add payment method' }}
+        </h3>
+        <button
+          type="button"
+          aria-label="Close dialog"
+          class="admin-modal__close"
+          (click)="closePaymentDialog()"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <form class="admin-modal__form" [formGroup]="paymentForm" (ngSubmit)="savePayment()">
+        <label class="field">
+          <span class="field-label">User ID</span>
+          <input
+            type="text"
+            class="input input--mono"
+            [class.input--readonly]="editingPayment()"
+            placeholder="User UUID"
+            formControlName="userId"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Provider</span>
+          <select
+            class="input select"
+            [class.input--readonly]="editingPayment()"
+            formControlName="provider"
+          >
+            <option value="STRIPE">Stripe</option>
+            <option value="PAYPAL">PayPal</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Provider token</span>
+          <input
+            type="text"
+            class="input input--mono"
+            [class.input--readonly]="editingPayment()"
+            placeholder="Saved provider method ID"
+            formControlName="providerMethodId"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Label</span>
+          <input type="text" class="input" placeholder="Travel card" formControlName="label" />
+        </label>
+
+        <label class="modal-checkbox">
+          <input type="checkbox" class="checkbox" formControlName="default" />
+          <span class="text-label-lg text-light-on-surface">Set as default method</span>
+        </label>
+
+        @if (paymentFormError()) {
+          <div class="error-banner" role="alert">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">error</span>
+            <span class="text-body-md">{{ paymentFormError() }}</span>
+          </div>
+        }
+
+        <footer class="admin-modal__footer">
+          <button
+            type="button"
+            class="btn btn--modal-cancel"
+            [disabled]="savingPayment()"
+            (click)="closePaymentDialog()"
+          >
+            <span class="text-label-lg">Cancel</span>
+          </button>
+          <button
+            type="submit"
+            class="btn btn--modal-confirm"
+            [disabled]="savingPayment()"
+          >
+            <span class="text-label-lg">{{ savingPayment() ? 'Saving…' : 'Save method' }}</span>
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}
+
+@if (pendingDeletePayment(); as methodToDelete) {
+  <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="delete-payment-title">
+    <div class="admin-modal__dialog">
+      <header class="admin-modal__header">
+        <h3 id="delete-payment-title" class="card-title">Delete payment method</h3>
+        <button
+          type="button"
+          aria-label="Close dialog"
+          class="admin-modal__close"
+          [disabled]="deletingPayment()"
+          (click)="closeDeletePayment()"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <p class="text-body-md text-light-on-surface-variant">
+        Remove
+        <strong>{{ methodToDelete.label || methodToDelete.providerMethodId }}</strong>
+        from this user's saved payment methods?
+      </p>
+
+      @if (deletePaymentError()) {
+        <div class="error-banner" role="alert">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">error</span>
+          <span class="text-body-md">{{ deletePaymentError() }}</span>
+        </div>
+      }
+
+      <footer class="admin-modal__footer">
+        <button
+          type="button"
+          class="btn btn--modal-cancel"
+          [disabled]="deletingPayment()"
+          (click)="closeDeletePayment()"
+        >
+          <span class="text-label-lg">Cancel</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn--modal-confirm btn--modal-confirm--destructive"
+          [disabled]="deletingPayment()"
+          (click)="confirmDeletePayment()"
+        >
+          <span class="text-label-lg">{{ deletingPayment() ? 'Deleting…' : 'Delete' }}</span>
         </button>
       </footer>
     </div>

@@ -81,6 +81,32 @@
   gap: $gutter-sm;
 }
 
+.payment-state {
+  padding: $gutter-lg;
+  border-radius: $radius-default;
+  background: $light-surface-container-low;
+  color: $light-on-surface-variant;
+  text-align: center;
+}
+
+.payment-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $gutter-md;
+  padding: $gutter-md;
+  border-radius: $radius-default;
+  background: $light-error-container;
+  color: $light-on-error-container;
+}
+
+.payment-error__message {
+  display: flex;
+  align-items: flex-start;
+  gap: $gutter-sm;
+}
+
 .payment-item {
   display: flex;
   flex-wrap: wrap;

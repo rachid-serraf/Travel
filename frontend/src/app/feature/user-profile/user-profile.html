@@ -66,54 +66,57 @@
       <section class="surface-card surface-card--pad-xl workspace-card">
         <header class="payment-header">
           <h2 class="section-title">PAYMENT METHODS</h2>
-          <button type="button" class="btn btn--ink-compact btn--gap-xs">
-            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
-            <span class="text-label-md">Add method</span>
-          </button>
         </header>
 
-        <div class="payment-list">
-          <div class="payment-item">
-            <div class="payment-item__main">
-              <div class="icon-box icon-box--primary">
-                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">
-                  credit_card
-                </span>
-              </div>
-              <div>
-                <p class="text-title-md text-light-on-surface">Stripe Sandbox</p>
-                <p class="text-mono-sm text-light-on-surface-variant">
-                  Visa •••• 4242 • Exp 08/28
-                </p>
-              </div>
+        @if (loadingPayments()) {
+          <div class="payment-state text-body-md">Loading payment methods…</div>
+        } @else if (paymentsError()) {
+          <div class="payment-error" role="alert">
+            <div class="payment-error__message">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">error</span>
+              <span class="text-body-md">{{ paymentsError() }}</span>
             </div>
-            <div class="payment-item__actions">
-              <span class="chip chip--secondary">Default</span>
-              <button type="button" class="btn btn--soft-white">
-                <span class="text-label-md">Edit</span>
+            @if (paymentUserId()) {
+              <button type="button" class="btn btn--soft" (click)="retryPayments()">
+                <span class="text-label-md">Retry</span>
               </button>
-            </div>
+            }
           </div>
-
-          <div class="payment-item">
-            <div class="payment-item__main">
-              <div class="icon-box icon-box--secondary">
-                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">
-                  account_balance_wallet
-                </span>
+        } @else if (paymentMethods().length === 0) {
+          <div class="payment-state text-body-md">No payment methods saved yet.</div>
+        } @else {
+          <div class="payment-list">
+            @for (method of paymentMethods(); track method.id) {
+              <div class="payment-item">
+                <div class="payment-item__main">
+                  <div
+                    class="icon-box"
+                    [class.icon-box--primary]="method.provider === 'STRIPE'"
+                    [class.icon-box--secondary]="method.provider === 'PAYPAL'"
+                  >
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">
+                      {{ providerIcon(method.provider) }}
+                    </span>
+                  </div>
+                  <div>
+                    <p class="text-title-md text-light-on-surface">
+                      {{ method.label || 'Untitled method' }}
+                    </p>
+                    <p class="text-mono-sm text-light-on-surface-variant">
+                      {{ method.providerMethodId }}
+                    </p>
+                  </div>
+                </div>
+                <div class="payment-item__actions">
+                  @if (method.default) {
+                    <span class="chip chip--secondary">Default</span>
+                  }
+                  <span class="chip">{{ method.provider }}</span>
+                </div>
               </div>
-              <div>
-                <p class="text-title-md text-light-on-surface">PayPal Sandbox</p>
-                <p class="text-mono-sm text-light-on-surface-variant">elena.r@triprise.io</p>
-              </div>
-            </div>
-            <div class="payment-item__actions">
-              <button type="button" class="btn btn--soft-white">
-                <span class="text-label-md">Edit</span>
-              </button>
-            </div>
+            }
           </div>
-        </div>
+        }
       </section>
     </div>
 

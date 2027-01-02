@@ -85,41 +85,60 @@
   gap: $gutter-xs;
 }
 
-.gateway-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: $gutter-lg;
-
-  @include md {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.gateway-card {
-  gap: $gutter-md;
-
-  @include lg {
-    padding: $gutter-xl;
-  }
-}
-
-.gateway-card__header {
+.payment-toolbar {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-}
-
-.gateway-card__identity {
-  display: flex;
-  align-items: center;
   gap: $gutter-md;
+  padding: $gutter-lg;
 }
 
-.gateway-card__footer {
+.payment-user-field {
+  flex: 1;
+  min-width: min(100%, 22rem);
+}
+
+.payment-user-input-row {
+  display: flex;
+  gap: $gutter-sm;
+}
+
+.payment-user-input-row .input {
+  flex: 1;
+}
+
+.payment-provider {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-top: $gutter-sm;
+  gap: $gutter-sm;
+}
+
+.state-card {
+  padding: $gutter-xl;
+  text-align: center;
+  color: $light-on-surface-variant;
+}
+
+.error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: $gutter-sm;
+  padding: $gutter-md;
+  border-radius: $radius-md;
+  background: $light-error-container;
+  color: $light-on-error-container;
+}
+
+.modal-checkbox {
+  display: flex;
+  align-items: center;
+  gap: $gutter-sm;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .admin-modal {
@@ -168,6 +187,12 @@
   &:hover {
     background: $light-surface-container-high;
   }
+}
+
+.admin-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: $gutter-md;
 }
 
 .admin-modal__footer {
