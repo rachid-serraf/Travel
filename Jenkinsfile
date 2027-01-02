@@ -86,7 +86,7 @@ pipeline {
         booleanParam(
             name: 'FORCE_ALL',
             defaultValue: false,
-            description: 'Run unit tests and SonarQube scans for every service and the frontend'
+            description: 'Run unit tests, SonarQube scans, and infrastructure validation for every service and the frontend'
         )
         string(
             name: 'SONAR_SERVER',
@@ -174,6 +174,15 @@ pipeline {
                     echo "Changed services: ${env.CHANGED_SERVICES ?: 'none'}"
                     echo "Infrastructure changed: ${env.INFRASTRUCTURE_CHANGED}"
                 }
+            }
+        }
+
+        stage('Infrastructure Tests') {
+            when { expression { env.INFRASTRUCTURE_CHANGED == 'true' } }
+            steps {
+                sh(label: 'Validate Kubernetes manifests', script: 'bash infra/tests/run.sh k8s')
+                sh(label: 'Validate Ansible playbooks', script: 'bash infra/tests/run.sh ansible')
+                sh(label: 'Validate Vault config and policies', script: 'bash infra/tests/run.sh vault')
             }
         }
 

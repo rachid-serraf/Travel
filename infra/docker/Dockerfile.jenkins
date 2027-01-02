@@ -22,10 +22,24 @@ RUN curl -fsSLo /usr/local/bin/kubectl \
       "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/$(dpkg --print-architecture)/kubectl" \
  && chmod +x /usr/local/bin/kubectl
 
-# Ansible, used by the Deploy stage
+# Ansible, used by the Deploy and infra test stages
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ansible-core \
+ && apt-get install -y --no-install-recommends ansible-core unzip \
  && rm -rf /var/lib/apt/lists/*
+
+# kubeconform, used to validate Kubernetes manifests
+ARG KUBECONFORM_VERSION=v0.6.7
+RUN arch="$(dpkg --print-architecture)" \
+ && curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-${arch}.tar.gz" \
+      | tar -xz -C /usr/local/bin kubeconform
+
+# Vault CLI, used to validate policies and server config
+ARG VAULT_VERSION=1.18.0
+RUN arch="$(dpkg --print-architecture)" \
+ && curl -fsSLo /tmp/vault.zip "https://releases.hashicorp.com/vault/${VAULT_VERSION}/vault_${VAULT_VERSION}_linux_${arch}.zip" \
+ && unzip -q /tmp/vault.zip vault -d /usr/local/bin \
+ && chmod +x /usr/local/bin/vault \
+ && rm /tmp/vault.zip
 
 # Plugins
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt

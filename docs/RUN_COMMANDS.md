@@ -116,6 +116,17 @@ cd services
 ./gradlew :payment-service:jibDockerBuild
 ```
 
+## Infrastructure validation
+
+Jenkins runs the `Infrastructure Tests` stage when files under `infra/` (or the Jenkinsfile) change. Run the same checks locally with `kubeconform`, `ansible-playbook`, and `vault` installed:
+
+```sh
+bash infra/tests/run.sh all     # k8s + ansible + vault
+bash infra/tests/run.sh k8s     # kubeconform schema validation
+bash infra/tests/run.sh ansible # ansible-playbook --syntax-check
+bash infra/tests/run.sh vault   # policies, config, bootstrap script, ESO paths
+```
+
 ## Kubernetes deployment (k3s)
 
 Full deployment walkthrough (build/push, secrets, ingress, verification, troubleshooting): [DEPLOYMENT.md](DEPLOYMENT.md).
