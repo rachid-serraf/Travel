@@ -3,8 +3,8 @@ package com.travel.user
 import com.travel.security.model.Role
 import com.travel.security.model.Gender
 import com.travel.user.client.AuthServiceClient
-import com.travel.user.dto.CreateUserRequest
-import com.travel.user.dto.CredentialsResponse
+import com.travel.user.dto.request.CreateUserRequest
+import com.travel.user.dto.response.CredentialsResponse
 import com.travel.user.model.User
 import com.travel.user.repository.UserRepository
 import com.travel.user.service.UserService

@@ -8,7 +8,7 @@ import com.travel.security.config.SecurityProperties
 import com.travel.security.model.Role
 import com.travel.security.model.Gender
 import com.travel.user.client.AuthServiceClient
-import com.travel.user.dto.CredentialsResponse
+import com.travel.user.dto.response.CredentialsResponse
 import com.travel.user.model.User
 import com.travel.user.repository.UserRepository
 import org.springframework.beans.factory.annotation.Autowired

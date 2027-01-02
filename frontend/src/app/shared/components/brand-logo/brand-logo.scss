@@ -11,6 +11,10 @@
   color: $brand-orange;
 }
 
+.brand-logo__mark--auth {
+  color: $light-primary;
+}
+
 .brand-logo__text {
   @include type-title-lg;
   color: $charcoal-ink;
@@ -21,6 +25,10 @@
 
 .brand-logo__accent {
   color: $brand-orange;
+}
+
+.brand-logo__accent--auth {
+  color: $light-primary;
 }
 
 .brand-logo__text--auth {
